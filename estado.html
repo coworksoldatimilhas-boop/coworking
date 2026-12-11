@@ -198,11 +198,27 @@
   </div>
 
   <script>
-    // 1. Pegá acá la URL de tu Custom Webhook de Make
     const MAKE_WEBHOOK_URL = "https://hook.us2.make.com/x6kgip1buihbpcibcg0bpmprq65gzgpi";
-
-    // 2. Pegá acá el mismo enlace CSV publicado de tu pestaña "coworkings" en Google Sheets
     const GOOGLE_SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRdsKCYwH3FVRvA3qRyUn6KoCw2Y9lVaawfPchLtJTMB-3LNELKZwwHe9sptOgTSQ0lGUuL3A2l3pXq/pub?gid=0&single=true&output=csv";
+
+    // Respaldo por Record ID para mostrar el nombre de inmediato
+    const COWORKINGS_MAP = {
+      "1": "Soldati Conecta",
+      "2": "WeWork Av. Corrientes 800",
+      "3": "WeWork Espacio de Oficinas & Coworking",
+      "4": "Working & Co",
+      "5": "Cowork BA",
+      "6": "IndaWork Coworking",
+      "7": "Huerta Coworking",
+      "8": "ACO Workspace",
+      "9": "Teamworks Coworking y Oficinas Suipacha",
+      "10": "Teamworks Coworking y Oficinas Maipu",
+      "11": "Bresca cowork",
+      "12": "Manawa Coworking Creativo",
+      "13": "Reda Cowork café",
+      "14": "Working&Co El Salvador",
+      "15": "URBAN STATION Palermo Hollywood"
+    };
 
     const params = new URLSearchParams(window.location.search);
     const recordId = (params.get("id") || "").trim();
@@ -232,7 +248,6 @@
       btnCerrado.disabled = disabled;
     }
 
-    // Inicializar vista según ?id=
     if (!recordId) {
       badgeIdEl.textContent = "Sin ID";
       nombreEl.textContent = "QR incompleto";
@@ -240,24 +255,26 @@
       setBotonesDeshabilitados(true);
     } else {
       badgeIdEl.textContent = "Record ID: " + recordId;
-      nombreEl.textContent = "Coworking #" + recordId;
-      metaEl.textContent = "Buscando información en la planilla...";
+      nombreEl.textContent = COWORKINGS_MAP[recordId] || ("Coworking #" + recordId);
+      metaEl.textContent = "Consultando datos actuales...";
 
-      if (GOOGLE_SHEET_CSV_URL && !GOOGLE_SHEET_CSV_URL.startsWith("https://docs.google.com/spreadsheets/d/e/2PACX-1vRdsKCYwH3FVRvA3qRyUn6KoCw2Y9lVaawfPchLtJTMB-3LNELKZwwHe9sptOgTSQ0lGUuL3A2l3pXq/pub?gid=0&single=true&output=csv")) {
+      if (GOOGLE_SHEET_CSV_URL) {
         Papa.parse(GOOGLE_SHEET_CSV_URL, {
           download: true,
           header: true,
           skipEmptyLines: true,
           complete: function (results) {
             const encontrado = results.data.find((row) => {
-              const cod = String(row["Codigo"] || row["Record ID"] || "").trim();
+              const cod = String(
+                row["Codigo"] || row["Código"] || row["Record ID"] || row["ID"] || ""
+              ).trim();
               return cod === recordId;
             });
 
             if (encontrado) {
               const nombre = (encontrado["Nombre"] || "").trim();
               const comuna = (encontrado["Comuna"] || "").trim();
-              const direccion = (encontrado["Cordenadas"] || "").trim();
+              const direccion = (encontrado["Cordenadas"] || encontrado["Dirección"] || "").trim();
               const estado = (encontrado["Estado"] || "").trim();
 
               if (nombre) nombreEl.textContent = nombre;
@@ -266,24 +283,24 @@
               if (comuna) partesMeta.push("Comuna " + comuna);
               metaEl.textContent = partesMeta.join(" · ") || "Registro encontrado";
 
-              pintarEstadoPill(estado);
+              if (estado) pintarEstadoPill(estado);
             } else {
-              metaEl.textContent = "No se encontró el ID en el CSV actual; podés actualizarlo igual.";
+              metaEl.textContent = "Listo para actualizar estado";
             }
           },
           error: function () {
-            metaEl.textContent = "No se pudo leer el CSV previo; podés enviar el cambio igual.";
+            metaEl.textContent = "Listo para actualizar estado";
           },
         });
       } else {
-        metaEl.textContent = "Listo para enviar actualización";
+        metaEl.textContent = "Listo para actualizar estado";
       }
     }
 
     async function cambiarEstado(nuevoEstado) {
       if (!recordId) return;
 
-      if (!MAKE_WEBHOOK_URL || MAKE_WEBHOOK_URL.startsWith("https://hook.us2.make.com/x6kgip1buihbpcibcg0bpmprq65gzgpi")) {
+      if (!MAKE_WEBHOOK_URL) {
         mostrarMensaje("Falta configurar MAKE_WEBHOOK_URL dentro de estado.html.", "err");
         return;
       }
@@ -309,7 +326,7 @@
 
         pintarEstadoPill(nuevoEstado);
         mostrarMensaje(
-          `Estado actualizado a "${nuevoEstado}" para el Record ID ${recordId}.`,
+          `Estado actualizado a "${nuevoEstado}" para ${nombreEl.textContent} (ID ${recordId}).`,
           "ok"
         );
       } catch (err) {
@@ -324,3 +341,6 @@
   </script>
 </body>
 </html>
+```[cite: 9, 12]
+
+Subí este `estado.html` a GitHub, esperá a que Vercel actualice y probá entrar a `[https://coworking-three-bay.vercel.app/estado.html?id=1](https://coworking-three-bay.vercel.app/estado.html?id=1)`[cite: 6, 11, 12]. ¿Ya te muestra **"Soldati Conecta"**?
