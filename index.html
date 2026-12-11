@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mapa de Coworkings - CABA</title>
+
+  <!-- Leaflet desde CDN (sin instalar nada) -->
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+  />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <!-- PapaParse para leer CSV con comas sin romper columnas -->
+  <script src="https://unpkg.com/papaparse@5.4.1/papaparse.min.js"></script>
+
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: Arial, sans-serif; }
+    #map { width: 100vw; height: 100vh; }
+
+    .topbar {
+      position: fixed;
+      top: 12px;
+      left: 54px;
+      z-index: 1000;
+      background: #ffffff;
+      padding: 8px 14px;
+      border-radius: 8px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      font-size: 14px;
+    }
+
+    .dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin-right: 5px;
+    }
+    .dot-green { background: #16a34a; }
+    .dot-red { background: #dc2626; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <span><span class="dot dot-green"></span>Activo</span>
+    <span><span class="dot dot-red"></span>Inactivo / Otro</span>
+  </div>
+
+  <div id="map"></div>
+
+  <script>
+    // Reemplazá este enlace por el CSV publicado desde tu pestaña "coworkings"
+    const GOOGLE_SHEET_CSV_URL = "PEGA_AQUI_TU_LINK_CSV";
+
+    // Centro de CABA
+    const map = L.map("map").setView([-34.6037, -58.3816], 13);
+
+    // Capas de mapa de OpenStreetMap
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: "&copy; OpenStreetMap contributors",
+      maxZoom: 19,
+    }).addTo(map);
+
+    function parseCoord(value) {
+      if (!value) return NaN;
+      return parseFloat(String(value).trim().replace(",", "."));
+    }
+
+    Papa.parse(GOOGLE_SHEET_CSV_URL, {
+      download: true,
+      header: true,
+      skipEmptyLines: true,
+      complete: function (results) {
+        const bounds = [];
+
+        results.data.forEach((row) => {
+          const nombre = (row["Nombre"] || "").trim();
+          const estado = (row["Estado"] || "").trim();
+          const comuna = (row["Comuna"] || "").trim();
+          const direccion = (row["Cordenadas"] || "").trim(); // En tu hoja está en columna G
+          const lat = parseCoord(row["Latitud"]);
+          const lng = parseCoord(row["Longitud"]);
+
+          if (!nombre || Number.isNaN(lat) || Number.isNaN(lng)) return;
+
+          const activo = estado.toLowerCase() === "activo";
+          const markerColor = activo ? "#16a34a" : "#dc2626";
+
+          const marker = L.circleMarker([lat, lng], {
+            radius: 9,
+            fillColor: markerColor,
+            color: "#ffffff",
+            weight: 2,
+            opacity: 1,
+            fillOpacity: 0.92,
+          }).addTo(map);
+
+          const popupHtml = `
+            <div style="min-width:180px;">
+              <strong>${nombre}</strong><br/>
+              ${direccion ? `<span style="color:#444;">${direccion}</span><br/>` : ""}
+              ${comuna ? `<span style="color:#666;font-size:12px;">Comuna ${comuna}</span><br/>` : ""}
+              <span style="font-size:12px;">Estado: <b>${estado || "Sin dato"}</b></span>
+            </div>
+          `;
+
+          marker.bindPopup(popupHtml);
+          bounds.push([lat, lng]);
+        });
+
+        if (bounds.length > 0) {
+          map.fitBounds(bounds, { padding: [40, 40], maxZoom: 15 });
+        }
+      },
+      error: function (err) {
+        console.error("No se pudo leer el CSV:", err);
+      },
+    });
+  </script>
+</body>
+</html>
