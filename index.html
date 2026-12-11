@@ -76,12 +76,14 @@
     // Centro inicial en CABA
     const map = L.map("map").setView([-34.6037, -58.3816], 13);
 
-    // Mapa base CartoDB Light (evita el bloqueo 403 de OpenStreetMap)
-    L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
-      attribution: "&copy; OpenStreetMap contributors &copy; CARTO",
-      subdomains: "abcd",
-      maxZoom: 20,
-    }).addTo(map);
+    // Mapa base CARTO Voyager con tu API key
+    L.tileLayer(
+      "https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png?key=cb1_5oqm_1_50a436d2a70b01a5664d7d2e",
+      {
+        attribution: "&copy; OpenStreetMap contributors &copy; CARTO",
+        maxZoom: 20,
+      }
+    ).addTo(map);
 
     function parseCoord(value) {
       if (value === undefined || value === null) return NaN;
