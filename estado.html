@@ -248,6 +248,11 @@
       btnCerrado.disabled = disabled;
     }
 
+    function urlCsvSinCache(url) {
+      const separador = url.includes("?") ? "&" : "?";
+      return `${url}${separador}_t=${Date.now()}`;
+    }
+
     if (!recordId) {
       badgeIdEl.textContent = "Sin ID";
       nombreEl.textContent = "QR incompleto";
@@ -259,7 +264,7 @@
       metaEl.textContent = "Consultando datos actuales...";
 
       if (GOOGLE_SHEET_CSV_URL) {
-        Papa.parse(GOOGLE_SHEET_CSV_URL, {
+        Papa.parse(urlCsvSinCache(GOOGLE_SHEET_CSV_URL), {
           download: true,
           header: true,
           skipEmptyLines: true,
@@ -341,6 +346,6 @@
   </script>
 </body>
 </html>
-```[cite: 9, 12]
+```[cite: 11]
 
-Subí este `estado.html` a GitHub, esperá a que Vercel actualice y probá entrar a `[https://coworking-three-bay.vercel.app/estado.html?id=1](https://coworking-three-bay.vercel.app/estado.html?id=1)`[cite: 6, 11, 12]. ¿Ya te muestra **"Soldati Conecta"**?
+Guardalo como **`estado.html`** en tu repositorio de GitHub y esperá el despliegue en Vercel. ¿Querés que ahora pasemos a armar el módulo de **Airtable** en el escenario de Make para que tome `id` y `estado` y actualice el registro?
