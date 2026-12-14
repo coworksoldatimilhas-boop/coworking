@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Mapa de Coworkings - CABA</title>
 
-  <!-- Leaflet desde CDN (sin instalar nada) -->
+  <!-- Leaflet desde CDN -->
   <link
     rel="stylesheet"
     href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
@@ -57,6 +57,51 @@
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
     }
 
+    /* Pin personalizado con PNG transparente */
+    .custom-pin-wrapper {
+      background: transparent !important;
+      border: none !important;
+    }
+
+    .custom-pin {
+      position: relative;
+      width: 44px;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.15s ease;
+    }
+
+    .custom-pin:hover {
+      transform: scale(1.12);
+    }
+
+    .custom-pin img {
+      width: 44px;
+      height: 44px;
+      object-fit: contain;
+      background: transparent;
+      filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.35));
+    }
+
+    .custom-pin.inactivo img {
+      opacity: 0.65;
+      filter: grayscale(60%) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3));
+    }
+
+    /* Puntito de estado en la esquina del logo */
+    .pin-status-badge {
+      position: absolute;
+      bottom: 2px;
+      right: 2px;
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+    }
+
     .cowork-popup {
       min-width: 190px;
       max-width: 240px;
@@ -64,10 +109,9 @@
 
     .cowork-popup img {
       width: 100%;
-      height: 120px;
+      height: 90px;
       object-fit: contain;
-      background: #f9fafb;
-      border-radius: 6px;
+      background: transparent;
       margin-bottom: 8px;
       display: block;
     }
@@ -85,16 +129,14 @@
   <script>
     const GOOGLE_SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRdsKCYwH3FVRvA3qRyUn6KoCw2Y9lVaawfPchLtJTMB-3LNELKZwwHe9sptOgTSQ0lGUuL3A2l3pXq/pub?gid=0&single=true&output=csv";
 
-    const IMAGENES_POR_NOMBRE = {
-      // Respaldo opcional por Nombre exacto si alguna fila no trae URL en la hoja
-    };
+    const IMAGENES_POR_NOMBRE = {};
 
     const debugEl = document.getElementById("debug");
 
     // Centro inicial en CABA
     const map = L.map("map").setView([-34.6037, -58.3816], 13);
 
-    // Mapa base CARTO Voyager con tu API key
+    // Mapa base CARTO Voyager
     L.tileLayer(
       "https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png?key=cb1_5oqm_1_50a436d2a70b01a5664d7d2e",
       {
@@ -134,6 +176,37 @@
       return `${url}${separador}_t=${Date.now()}`;
     }
 
+    function crearMarcador(lat, lng, activo, imgUrl, nombre) {
+      const markerColor = activo ? "#16a34a" : "#dc2626";
+
+      if (imgUrl) {
+        const icon = L.divIcon({
+          className: "custom-pin-wrapper",
+          html: `
+            <div class="custom-pin ${activo ? "activo" : "inactivo"}">
+              <img src="${imgUrl}" alt="${nombre}" />
+              <span class="pin-status-badge" style="background:${markerColor};"></span>
+            </div>
+          `,
+          iconSize: [44, 44],
+          iconAnchor: [22, 42], // Punta inferior del pin sobre la coordenada exacta
+          popupAnchor: [0, -40],
+        });
+
+        return L.marker([lat, lng], { icon }).addTo(map);
+      }
+
+      // Respaldo si el local todavía no tiene URL de imagen
+      return L.circleMarker([lat, lng], {
+        radius: 10,
+        fillColor: markerColor,
+        color: "#ffffff",
+        weight: 2,
+        opacity: 1,
+        fillOpacity: 0.95,
+      }).addTo(map);
+    }
+
     Papa.parse(urlCsvSinCache(GOOGLE_SHEET_CSV_URL), {
       download: true,
       header: true,
@@ -153,17 +226,8 @@
           if (!nombre || Number.isNaN(lat) || Number.isNaN(lng)) return;
 
           const activo = estado.toLowerCase().includes("activ");
-          const markerColor = activo ? "#16a34a" : "#dc2626";
           const imgUrl = obtenerUrlImagen(row, nombre);
-
-          const marker = L.circleMarker([lat, lng], {
-            radius: 10,
-            fillColor: markerColor,
-            color: "#ffffff",
-            weight: 2,
-            opacity: 1,
-            fillOpacity: 0.95,
-          }).addTo(map);
+          const marker = crearMarcador(lat, lng, activo, imgUrl, nombre);
 
           marker.bindPopup(`
             <div class="cowork-popup">
