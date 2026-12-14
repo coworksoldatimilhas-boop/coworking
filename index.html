@@ -20,11 +20,19 @@
     body { font-family: Arial, sans-serif; }
     #map { width: 100vw; height: 100vh; }
 
-    .topbar {
+    /* Menú superior izquierdo: estado + menú volante */
+    .top-stack {
       position: fixed;
       top: 12px;
       left: 54px;
       z-index: 1000;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: calc(100vw - 66px);
+    }
+
+    .topbar {
       background: #ffffff;
       padding: 8px 14px;
       border-radius: 8px;
@@ -33,6 +41,7 @@
       gap: 14px;
       align-items: center;
       font-size: 14px;
+      width: fit-content;
     }
 
     .dot {
@@ -44,6 +53,146 @@
     }
     .dot-green { background: #16a34a; }
     .dot-red { background: #dc2626; }
+
+    /* Menú volante: buscar / matching / perfil */
+    .floating-menu {
+      background: #ffffff;
+      padding: 6px;
+      border-radius: 10px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      width: fit-content;
+    }
+
+    .menu-btn {
+      appearance: none;
+      border: none;
+      background: #111827;
+      color: #ffffff;
+      padding: 6px 11px;
+      border-radius: 7px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.2px;
+      transition: transform 0.12s ease, background 0.15s ease, opacity 0.15s ease;
+      opacity: 0.92;
+    }
+
+    .menu-btn:hover {
+      opacity: 1;
+      transform: translateY(-1px);
+      background: #1f2937;
+    }
+
+    .menu-btn.active {
+      background: #dc2626;
+      opacity: 1;
+    }
+
+    .menu-btn img {
+      width: 18px;
+      height: 18px;
+      object-fit: contain;
+      display: block;
+    }
+
+    /* Drawer / panel volante debajo del menú */
+    .menu-drawer {
+      display: none;
+      background: #ffffff;
+      border-radius: 10px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+      padding: 12px;
+      width: 300px;
+      max-width: calc(100vw - 66px);
+      max-height: 62vh;
+      overflow-y: auto;
+      font-size: 13px;
+    }
+
+    .menu-drawer.open {
+      display: block;
+    }
+
+    .drawer-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid #e5e7eb;
+      font-weight: 700;
+      color: #111827;
+    }
+
+    .drawer-close {
+      border: none;
+      background: transparent;
+      font-size: 16px;
+      cursor: pointer;
+      color: #6b7280;
+      line-height: 1;
+    }
+
+    .drawer-input {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #d1d5db;
+      border-radius: 7px;
+      font-size: 13px;
+      margin-bottom: 8px;
+    }
+
+    .drawer-result-item {
+      padding: 7px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      border-bottom: 1px solid #f3f4f6;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .drawer-result-item:hover {
+      background: #f9fafb;
+    }
+
+    .status-pill {
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 999px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .status-pill.ok {
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .status-pill.off {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    .drawer-btn-secondary {
+      margin-top: 8px;
+      width: 100%;
+      padding: 6px 10px;
+      border: 1px solid #d1d5db;
+      background: #f9fafb;
+      color: #111827;
+      border-radius: 7px;
+      font-size: 12px;
+      cursor: pointer;
+    }
 
     #debug {
       position: fixed;
@@ -118,9 +267,28 @@
   </style>
 </head>
 <body>
-  <div class="topbar">
-    <span><span class="dot dot-green"></span>Activo</span>
-    <span><span class="dot dot-red"></span>Inactivo / Otro</span>
+  <div class="top-stack">
+    <div class="topbar">
+      <span><span class="dot dot-green"></span>Activo</span>
+      <span><span class="dot dot-red"></span>Inactivo / Otro</span>
+    </div>
+
+    <div class="floating-menu" role="navigation" aria-label="Menú principal">
+      <button type="button" class="menu-btn" data-tab="buscar" onclick="toggleTab('buscar')">
+        <img src="imagenes/buscar.png" alt="" onerror="this.style.display='none'" />
+        <span>buscar</span>
+      </button>
+      <button type="button" class="menu-btn" data-tab="matching" onclick="toggleTab('matching')">
+        <img src="imagenes/matching.png" alt="" onerror="this.style.display='none'" />
+        <span>matching</span>
+      </button>
+      <button type="button" class="menu-btn" data-tab="perfil" onclick="toggleTab('perfil')">
+        <img src="imagenes/perfil.png" alt="" onerror="this.style.display='none'" />
+        <span>perfil</span>
+      </button>
+    </div>
+
+    <div id="menu-drawer" class="menu-drawer" aria-live="polite"></div>
   </div>
 
   <div id="debug">Cargando datos...</div>
@@ -132,6 +300,7 @@
     const IMAGENES_POR_NOMBRE = {};
 
     const debugEl = document.getElementById("debug");
+    const drawerEl = document.getElementById("menu-drawer");
 
     // Centro inicial en CABA
     const map = L.map("map").setView([-34.6037, -58.3816], 13);
@@ -144,6 +313,10 @@
         maxZoom: 20,
       }
     ).addTo(map);
+
+    let activeTab = null;
+    let lugaresCargados = [];
+    let marcadoresPorNombre = {};
 
     function parseCoord(value) {
       if (value === undefined || value === null) return NaN;
@@ -189,14 +362,13 @@
             </div>
           `,
           iconSize: [44, 44],
-          iconAnchor: [22, 42], // Punta inferior del pin sobre la coordenada exacta
+          iconAnchor: [22, 42],
           popupAnchor: [0, -40],
         });
 
         return L.marker([lat, lng], { icon }).addTo(map);
       }
 
-      // Respaldo si el local todavía no tiene URL de imagen
       return L.circleMarker([lat, lng], {
         radius: 10,
         fillColor: markerColor,
@@ -207,6 +379,124 @@
       }).addTo(map);
     }
 
+    function cerrarDrawer() {
+      activeTab = null;
+      drawerEl.classList.remove("open");
+      drawerEl.innerHTML = "";
+      document.querySelectorAll(".menu-btn").forEach((btn) => btn.classList.remove("active"));
+    }
+
+    function enfocarLugar(nombre) {
+      const item = marcadoresPorNombre[nombre];
+      if (!item) return;
+      map.setView([item.lat, item.lng], 16, { animate: true });
+      item.marker.openPopup();
+    }
+
+    function renderDrawer(tab) {
+      if (tab === "buscar") {
+        drawerEl.innerHTML = `
+          <div class="drawer-header">
+            <span>Buscar espacio</span>
+            <button type="button" class="drawer-close" onclick="cerrarDrawer()" aria-label="Cerrar">&times;</button>
+          </div>
+          <input
+            id="buscar-input"
+            type="text"
+            class="drawer-input"
+            placeholder="Nombre, dirección o comuna..."
+            oninput="filtrarLugares(this.value)"
+          />
+          <div id="buscar-resultados"></div>
+          <button type="button" class="drawer-btn-secondary" onclick="filtrarLugares('')">Mostrar todos</button>
+        `;
+        filtrarLugares("");
+        setTimeout(() => {
+          const inp = document.getElementById("buscar-input");
+          if (inp) inp.focus();
+        }, 20);
+      } else if (tab === "matching") {
+        const activos = lugaresCargados.filter((l) => l.activo);
+        const listaHtml = activos.length
+          ? activos.slice(0, 8).map((l) => `
+              <div class="drawer-result-item" onclick="enfocarLugar('${l.nombre.replace(/'/g, "\\'")}')">
+                <div>
+                  <strong>${l.nombre}</strong><br/>
+                  <small style="color:#6b7280;">${l.direccion || (l.comuna ? "Comuna " + l.comuna : "CABA")}</small>
+                </div>
+                <span class="status-pill ok">Match activo</span>
+              </div>
+            `).join("")
+          : `<p style="color:#6b7280;">No hay espacios activos disponibles para matching en este momento.</p>`;
+
+        drawerEl.innerHTML = `
+          <div class="drawer-header">
+            <span>Matching Walk-in</span>
+            <button type="button" class="drawer-close" onclick="cerrarDrawer()" aria-label="Cerrar">&times;</button>
+          </div>
+          <p style="margin-bottom:8px;color:#4b5563;">Espacios con disponibilidad activa para conectar ahora:</p>
+          ${listaHtml}
+        `;
+      } else if (tab === "perfil") {
+        drawerEl.innerHTML = `
+          <div class="drawer-header">
+            <span>Perfil</span>
+            <button type="button" class="drawer-close" onclick="cerrarDrawer()" aria-label="Cerrar">&times;</button>
+          </div>
+          <p style="margin-bottom:6px;"><strong>Espacios cargados:</strong> ${lugaresCargados.length}</p>
+          <p style="margin-bottom:10px;"><strong>Activos ahora:</strong> ${lugaresCargados.filter((l) => l.activo).length}</p>
+          <a
+            href="estado.html"
+            style="display:block;text-align:center;padding:8px 10px;background:#111827;color:#fff;border-radius:7px;text-decoration:none;font-weight:600;"
+          >
+            Actualizar estado por QR
+          </a>
+        `;
+      }
+    }
+
+    function filtrarLugares(query) {
+      const q = String(query || "").trim().toLowerCase();
+      const cont = document.getElementById("buscar-resultados");
+      if (!cont) return;
+
+      const filtrados = lugaresCargados.filter((l) =>
+        !q ||
+        l.nombre.toLowerCase().includes(q) ||
+        l.direccion.toLowerCase().includes(q) ||
+        l.comuna.toLowerCase().includes(q) ||
+        l.estado.toLowerCase().includes(q)
+      );
+
+      if (!filtrados.length) {
+        cont.innerHTML = `<p style="color:#6b7280;padding:6px 0;">Sin resultados para "${query}".</p>`;
+        return;
+      }
+
+      cont.innerHTML = filtrados.slice(0, 12).map((l) => `
+        <div class="drawer-result-item" onclick="enfocarLugar('${l.nombre.replace(/'/g, "\\'")}')">
+          <div>
+            <strong>${l.nombre}</strong><br/>
+            <small style="color:#6b7280;">${l.direccion || (l.comuna ? "Comuna " + l.comuna : "CABA")}</small>
+          </div>
+          <span class="status-pill ${l.activo ? "ok" : "off"}">${l.activo ? "Activo" : "Inactivo"}</span>
+        </div>
+      `).join("");
+    }
+
+    function toggleTab(tab) {
+      if (activeTab === tab) {
+        cerrarDrawer();
+        return;
+      }
+      activeTab = tab;
+      document.querySelectorAll(".menu-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.tab === tab);
+      });
+      drawerEl.classList.add("open");
+      renderDrawer(tab);
+    }
+
     Papa.parse(urlCsvSinCache(GOOGLE_SHEET_CSV_URL), {
       download: true,
       header: true,
@@ -214,6 +504,8 @@
       complete: function (results) {
         const bounds = [];
         let agregados = 0;
+        lugaresCargados = [];
+        marcadoresPorNombre = {};
 
         results.data.forEach((row) => {
           const nombre = (row["Nombre"] || "").trim();
@@ -242,6 +534,9 @@
               <small>Estado: <b>${estado || "Sin dato"}</b></small>
             </div>
           `);
+
+          lugaresCargados.push({ nombre, estado, comuna, direccion, lat, lng, activo });
+          marcadoresPorNombre[nombre] = { marker, lat, lng };
 
           bounds.push([lat, lng]);
           agregados++;
