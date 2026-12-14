@@ -17,7 +17,7 @@
 
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: Arial, sans-serif; }
+    body { font-family: Arial, sans-serif; color: #111827; }
     #map { width: 100vw; height: 100vh; }
 
     /* Menú superior izquierdo: estado + menú volante */
@@ -42,6 +42,7 @@
       align-items: center;
       font-size: 14px;
       width: fit-content;
+      flex-wrap: wrap;
     }
 
     .dot {
@@ -71,7 +72,7 @@
       border: none;
       background: #111827;
       color: #ffffff;
-      padding: 6px 11px;
+      padding: 7px 12px;
       border-radius: 7px;
       cursor: pointer;
       display: inline-flex;
@@ -81,7 +82,7 @@
       font-weight: 600;
       letter-spacing: 0.2px;
       transition: transform 0.12s ease, background 0.15s ease, opacity 0.15s ease;
-      opacity: 0.92;
+      opacity: 0.94;
     }
 
     .menu-btn:hover {
@@ -107,11 +108,11 @@
       display: none;
       background: #ffffff;
       border-radius: 10px;
-      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
-      padding: 12px;
-      width: 300px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
+      padding: 13px;
+      width: 330px;
       max-width: calc(100vw - 66px);
-      max-height: 62vh;
+      max-height: 70vh;
       overflow-y: auto;
       font-size: 13px;
     }
@@ -128,30 +129,50 @@
       padding-bottom: 6px;
       border-bottom: 1px solid #e5e7eb;
       font-weight: 700;
+      font-size: 14px;
       color: #111827;
     }
 
     .drawer-close {
       border: none;
       background: transparent;
-      font-size: 16px;
+      font-size: 18px;
       cursor: pointer;
       color: #6b7280;
       line-height: 1;
     }
 
-    .drawer-input {
+    .field-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      color: #374151;
+      margin-bottom: 4px;
+      margin-top: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+
+    .drawer-input,
+    .drawer-select,
+    .drawer-textarea {
       width: 100%;
       padding: 8px 10px;
       border: 1px solid #d1d5db;
       border-radius: 7px;
       font-size: 13px;
-      margin-bottom: 8px;
+      font-family: inherit;
+      background: #ffffff;
+    }
+
+    .drawer-textarea {
+      resize: vertical;
+      min-height: 58px;
     }
 
     .drawer-result-item {
-      padding: 7px 8px;
-      border-radius: 6px;
+      padding: 8px;
+      border-radius: 7px;
       cursor: pointer;
       border-bottom: 1px solid #f3f4f6;
       display: flex;
@@ -166,7 +187,7 @@
 
     .status-pill {
       font-size: 11px;
-      padding: 2px 6px;
+      padding: 2px 7px;
       border-radius: 999px;
       font-weight: 600;
       white-space: nowrap;
@@ -182,16 +203,123 @@
       color: #991b1b;
     }
 
-    .drawer-btn-secondary {
+    .btn-primary {
+      margin-top: 10px;
+      width: 100%;
+      padding: 9px 12px;
+      border: none;
+      background: #16a34a;
+      color: #ffffff;
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+      display: block;
+      text-decoration: none;
+    }
+
+    .btn-primary:hover {
+      background: #15803d;
+    }
+
+    .btn-dark {
       margin-top: 8px;
       width: 100%;
-      padding: 6px 10px;
+      padding: 8px 12px;
+      border: none;
+      background: #111827;
+      color: #ffffff;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+      display: block;
+      text-decoration: none;
+    }
+
+    .btn-dark:hover {
+      background: #1f2937;
+    }
+
+    .btn-secondary {
+      margin-top: 8px;
+      width: 100%;
+      padding: 7px 10px;
       border: 1px solid #d1d5db;
       background: #f9fafb;
       color: #111827;
       border-radius: 7px;
       font-size: 12px;
+      font-weight: 600;
       cursor: pointer;
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .btn-row button {
+      margin-top: 0;
+    }
+
+    .invite-preview {
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 8px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      font-size: 12px;
+      line-height: 1.45;
+      color: #1e293b;
+      white-space: pre-line;
+    }
+
+    .alert-box {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 7px;
+      background: #fef3c7;
+      color: #92400e;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    .success-toast {
+      margin-top: 8px;
+      padding: 7px 10px;
+      border-radius: 7px;
+      background: #dcfce7;
+      color: #166534;
+      font-size: 12px;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    /* Banner cuando alguien abre una invitación recibida por enlace */
+    .incoming-invite-card {
+      background: #111827;
+      color: #ffffff;
+      border-radius: 10px;
+      padding: 12px;
+      width: 330px;
+      max-width: calc(100vw - 66px);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .incoming-invite-card h4 {
+      font-size: 13px;
+      margin-bottom: 6px;
+      color: #4ade80;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
     }
 
     #debug {
@@ -214,8 +342,8 @@
 
     .custom-pin {
       position: relative;
-      width: 44px;
-      height: 44px;
+      width: 56px;
+      height: 56px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -227,8 +355,8 @@
     }
 
     .custom-pin img {
-      width: 84px;
-      height: 84px;
+      width: 56px;
+      height: 56px;
       object-fit: contain;
       background: transparent;
       filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.35));
@@ -239,30 +367,54 @@
       filter: grayscale(60%) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3));
     }
 
+    .custom-pin.here-now img {
+      filter: drop-shadow(0 0 8px rgba(22, 163, 74, 0.95));
+      transform: scale(1.08);
+    }
+
     /* Puntito de estado en la esquina del logo */
     .pin-status-badge {
       position: absolute;
       bottom: 2px;
       right: 2px;
-      width: 11px;
-      height: 11px;
+      width: 13px;
+      height: 13px;
       border-radius: 50%;
       border: 2px solid #ffffff;
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
     }
 
     .cowork-popup {
-      min-width: 190px;
-      max-width: 240px;
+      min-width: 200px;
+      max-width: 250px;
+      font-size: 13px;
+      line-height: 1.4;
     }
 
     .cowork-popup img {
       width: 100%;
-      height: 90px;
+      height: 85px;
       object-fit: contain;
       background: transparent;
-      margin-bottom: 8px;
+      margin-bottom: 6px;
       display: block;
+    }
+
+    .popup-checkin-btn {
+      margin-top: 8px;
+      width: 100%;
+      padding: 6px 8px;
+      border: none;
+      border-radius: 6px;
+      background: #111827;
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .popup-checkin-btn:hover {
+      background: #16a34a;
     }
   </style>
 </head>
@@ -288,6 +440,7 @@
       </button>
     </div>
 
+    <div id="incoming-invite-container"></div>
     <div id="menu-drawer" class="menu-drawer" aria-live="polite"></div>
   </div>
 
@@ -296,11 +449,12 @@
 
   <script>
     const GOOGLE_SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRdsKCYwH3FVRvA3qRyUn6KoCw2Y9lVaawfPchLtJTMB-3LNELKZwwHe9sptOgTSQ0lGUuL3A2l3pXq/pub?gid=0&single=true&output=csv";
-
+    const STORAGE_KEY_PERFIL = "walkindesk_perfil_v1";
     const IMAGENES_POR_NOMBRE = {};
 
     const debugEl = document.getElementById("debug");
     const drawerEl = document.getElementById("menu-drawer");
+    const incomingContainer = document.getElementById("incoming-invite-container");
 
     // Centro inicial en CABA
     const map = L.map("map").setView([-34.6037, -58.3816], 13);
@@ -317,6 +471,49 @@
     let activeTab = null;
     let lugaresCargados = [];
     let marcadoresPorNombre = {};
+    let invitacionRecibida = leerInvitacionDeUrl();
+
+    function cargarPerfilLocal() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_PERFIL);
+        if (!raw) {
+          return {
+            nombreApellido: "",
+            buscando: "",
+            ofreciendo: "",
+            lugarActual: "",
+          };
+        }
+        const parsed = JSON.parse(raw);
+        return {
+          nombreApellido: parsed.nombreApellido || "",
+          buscando: parsed.buscando || "",
+          ofreciendo: parsed.ofreciendo || "",
+          lugarActual: parsed.lugarActual || "",
+        };
+      } catch (e) {
+        return { nombreApellido: "", buscando: "", ofreciendo: "", lugarActual: "" };
+      }
+    }
+
+    function guardarPerfilLocal(perfil) {
+      try {
+        localStorage.setItem(STORAGE_KEY_PERFIL, JSON.stringify(perfil));
+      } catch (e) {
+        // Si el navegador bloquea storage, se mantiene en memoria durante la sesión
+      }
+    }
+
+    let perfilUsuario = cargarPerfilLocal();
+
+    function escaparHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
 
     function parseCoord(value) {
       if (value === undefined || value === null) return NaN;
@@ -349,21 +546,105 @@
       return `${url}${separador}_t=${Date.now()}`;
     }
 
+    function calcularDistanciaKm(lat1, lon1, lat2, lon2) {
+      const R = 6371;
+      const dLat = ((lat2 - lat1) * Math.PI) / 180;
+      const dLon = ((lon2 - lon1) * Math.PI) / 180;
+      const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos((lat1 * Math.PI) / 180) *
+          Math.cos((lat2 * Math.PI) / 180) *
+          Math.sin(dLon / 2) *
+          Math.sin(dLon / 2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      return R * c;
+    }
+
+    function formatearDistancia(km) {
+      if (km < 1) {
+        return `${Math.round(km * 1000)} m`;
+      }
+      return `${km.toFixed(1)} km`;
+    }
+
+    // Codifica/decodifica invitación en el link para abrirla sin servidor
+    function crearEnlaceInvitacion(datos) {
+      const urlBase = `${window.location.origin}${window.location.pathname}`;
+      const params = new URLSearchParams();
+      params.set("n", datos.nombreApellido);
+      params.set("b", datos.buscando);
+      params.set("o", datos.ofreciendo);
+      params.set("l", datos.lugarNombre);
+      return `${urlBase}?${params.toString()}`;
+    }
+
+    function leerInvitacionDeUrl() {
+      const params = new URLSearchParams(window.location.search);
+      const nombre = (params.get("n") || "").trim();
+      const lugar = (params.get("l") || "").trim();
+      if (!nombre && !lugar) return null;
+      return {
+        nombreApellido: nombre || "Un emprendedor",
+        buscando: (params.get("b") || "").trim(),
+        ofreciendo: (params.get("o") || "").trim(),
+        lugarNombre: lugar,
+      };
+    }
+
+    function renderInvitacionRecibida() {
+      if (!invitacionRecibida) {
+        incomingContainer.innerHTML = "";
+        return;
+      }
+
+      const lugar = lugaresCargados.find(
+        (x) => x.nombre.toLowerCase() === invitacionRecibida.lugarNombre.toLowerCase()
+      );
+
+      incomingContainer.innerHTML = `
+        <div class="incoming-invite-card">
+          <h4>
+            <span>Invitación aquí y ahora</span>
+            <button type="button" class="drawer-close" style="color:#fff;" onclick="cerrarInvitacionRecibida()" aria-label="Cerrar">&times;</button>
+          </h4>
+          <p><strong>${escaparHtml(invitacionRecibida.nombreApellido)}</strong> está ahora en <strong>${escaparHtml(invitacionRecibida.lugarNombre)}</strong>${lugar && lugar.direccion ? ` (${escaparHtml(lugar.direccion)})` : ""}.</p>
+          ${invitacionRecibida.buscando ? `<p style="margin-top:4px;"><strong>Busca:</strong> ${escaparHtml(invitacionRecibida.buscando)}</p>` : ""}
+          ${invitacionRecibida.ofreciendo ? `<p style="margin-top:2px;"><strong>Ofrece:</strong> ${escaparHtml(invitacionRecibida.ofreciendo)}</p>` : ""}
+          ${
+            lugar
+              ? `<button type="button" class="btn-primary" style="margin-top:8px;" onclick="enfocarLugar('${lugar.nombre.replace(/'/g, "\\'")}')">Ver en el mapa</button>`
+              : ""
+          }
+        </div>
+      `;
+    }
+
+    function cerrarInvitacionRecibida() {
+      invitacionRecibida = null;
+      renderInvitacionRecibida();
+      if (window.history && window.history.replaceState) {
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }
+    }
+
     function crearMarcador(lat, lng, activo, imgUrl, nombre) {
       const markerColor = activo ? "#16a34a" : "#dc2626";
+      const esUbicacionActual =
+        perfilUsuario.lugarActual &&
+        perfilUsuario.lugarActual.toLowerCase() === nombre.toLowerCase();
 
       if (imgUrl) {
         const icon = L.divIcon({
           className: "custom-pin-wrapper",
           html: `
-            <div class="custom-pin ${activo ? "activo" : "inactivo"}">
-              <img src="${imgUrl}" alt="${nombre}" />
+            <div class="custom-pin ${activo ? "activo" : "inactivo"} ${esUbicacionActual ? "here-now" : ""}">
+              <img src="${imgUrl}" alt="${escaparHtml(nombre)}" />
               <span class="pin-status-badge" style="background:${markerColor};"></span>
             </div>
           `,
-          iconSize: [44, 44],
-          iconAnchor: [22, 42],
-          popupAnchor: [0, -40],
+          iconSize: [56, 56],
+          iconAnchor: [28, 54],
+          popupAnchor: [0, -52],
         });
 
         return L.marker([lat, lng], { icon }).addTo(map);
@@ -393,7 +674,114 @@
       item.marker.openPopup();
     }
 
+    function marcarEstoyAqui(nombreLugar) {
+      perfilUsuario.lugarActual = nombreLugar;
+      guardarPerfilLocal(perfilUsuario);
+      activeTab = "matching";
+      document.querySelectorAll(".menu-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.tab === "matching");
+      });
+      drawerEl.classList.add("open");
+      renderDrawer("matching");
+    }
+
+    function guardarDesdeFormularioPerfil() {
+      const nombreInput = document.getElementById("perfil-nombre");
+      const buscandoInput = document.getElementById("perfil-buscando");
+      const ofreciendoInput = document.getElementById("perfil-ofreciendo");
+      const lugarSelect = document.getElementById("perfil-lugar");
+
+      perfilUsuario = {
+        nombreApellido: nombreInput ? nombreInput.value.trim() : "",
+        buscando: buscandoInput ? buscandoInput.value.trim() : "",
+        ofreciendo: ofreciendoInput ? ofreciendoInput.value.trim() : "",
+        lugarActual: lugarSelect ? lugarSelect.value : perfilUsuario.lugarActual,
+      };
+      guardarPerfilLocal(perfilUsuario);
+
+      const feedback = document.getElementById("perfil-feedback");
+      if (feedback) {
+        feedback.innerHTML = `<div class="success-toast">Perfil guardado para esta sesión.</div>`;
+      }
+    }
+
+    function construirTextoInvitacion(lugarObj) {
+      const nombre = perfilUsuario.nombreApellido || "Un emprendedor";
+      const buscando = perfilUsuario.buscando || "Conectar y charlar un rato";
+      const ofreciendo = perfilUsuario.ofreciendo || "Charla, ideas y networking";
+      const lugarNombre = lugarObj ? lugarObj.nombre : "un café / coworking";
+      const dir = lugarObj && lugarObj.direccion ? ` (${lugarObj.direccion})` : "";
+      const link = crearEnlaceInvitacion({
+        nombreApellido: nombre,
+        buscando,
+        ofreciendo,
+        lugarNombre,
+      });
+
+      return (
+        `¡Hola! Soy ${nombre}.\n` +
+        `Estoy aquí y ahora en ${lugarNombre}${dir} y te invito a acercarte si andás cerca.\n\n` +
+        `• Busco: ${buscando}\n` +
+        `• Ofrezco: ${ofreciendo}\n\n` +
+        `Ver punto en el mapa: ${link}`
+      );
+    }
+
+    function cambiarLugarMatching(nuevoLugar) {
+      perfilUsuario.lugarActual = nuevoLugar;
+      guardarPerfilLocal(perfilUsuario);
+      renderDrawer("matching");
+      if (nuevoLugar) {
+        enfocarLugar(nuevoLugar);
+      }
+    }
+
+    function enviarInvitacionWhatsApp() {
+      const lugarObj = lugaresCargados.find((l) => l.nombre === perfilUsuario.lugarActual);
+      if (!lugarObj) return;
+      const texto = construirTextoInvitacion(lugarObj);
+      const waUrl = `https://wa.me/?text=${encodeURIComponent(texto)}`;
+      window.open(waUrl, "_blank", "noopener,noreferrer");
+    }
+
+    async function copiarInvitacion() {
+      const lugarObj = lugaresCargados.find((l) => l.nombre === perfilUsuario.lugarActual);
+      if (!lugarObj) return;
+      const texto = construirTextoInvitacion(lugarObj);
+      const statusEl = document.getElementById("matching-feedback");
+      try {
+        await navigator.clipboard.writeText(texto);
+        if (statusEl) {
+          statusEl.innerHTML = `<div class="success-toast">Invitación copiada al portapapeles.</div>`;
+        }
+      } catch (e) {
+        if (statusEl) {
+          statusEl.innerHTML = `<div class="alert-box">No se pudo copiar automáticamente; seleccioná el texto de arriba y copialo.</div>`;
+        }
+      }
+    }
+
+    async function compartirInvitacionNativa() {
+      const lugarObj = lugaresCargados.find((l) => l.nombre === perfilUsuario.lugarActual);
+      if (!lugarObj) return;
+      const texto = construirTextoInvitacion(lugarObj);
+      if (navigator.share) {
+        try {
+          await navigator.share({
+            title: `Invitación en ${lugarObj.nombre}`,
+            text: texto,
+          });
+        } catch (e) {
+          // Usuario canceló el diálogo de compartir
+        }
+      } else {
+        copiarInvitacion();
+      }
+    }
+
     function renderDrawer(tab) {
+      const activos = lugaresCargados.filter((l) => l.activo);
+
       if (tab === "buscar") {
         drawerEl.innerHTML = `
           <div class="drawer-header">
@@ -408,49 +796,157 @@
             oninput="filtrarLugares(this.value)"
           />
           <div id="buscar-resultados"></div>
-          <button type="button" class="drawer-btn-secondary" onclick="filtrarLugares('')">Mostrar todos</button>
+          <button type="button" class="btn-secondary" onclick="filtrarLugares('')">Mostrar todos</button>
         `;
         filtrarLugares("");
         setTimeout(() => {
           const inp = document.getElementById("buscar-input");
           if (inp) inp.focus();
         }, 20);
-      } else if (tab === "matching") {
-        const activos = lugaresCargados.filter((l) => l.activo);
-        const listaHtml = activos.length
-          ? activos.slice(0, 8).map((l) => `
-              <div class="drawer-result-item" onclick="enfocarLugar('${l.nombre.replace(/'/g, "\\'")}')">
-                <div>
-                  <strong>${l.nombre}</strong><br/>
-                  <small style="color:#6b7280;">${l.direccion || (l.comuna ? "Comuna " + l.comuna : "CABA")}</small>
-                </div>
-                <span class="status-pill ok">Match activo</span>
-              </div>
-            `).join("")
-          : `<p style="color:#6b7280;">No hay espacios activos disponibles para matching en este momento.</p>`;
+      } else if (tab === "perfil") {
+        const opcionesLugares = activos
+          .map(
+            (l) =>
+              `<option value="${escaparHtml(l.nombre)}" ${
+                perfilUsuario.lugarActual === l.nombre ? "selected" : ""
+              }>${escaparHtml(l.nombre)}</option>`
+          )
+          .join("");
 
         drawerEl.innerHTML = `
           <div class="drawer-header">
-            <span>Matching Walk-in</span>
+            <span>Mi Perfil (en el momento)</span>
             <button type="button" class="drawer-close" onclick="cerrarDrawer()" aria-label="Cerrar">&times;</button>
           </div>
-          <p style="margin-bottom:8px;color:#4b5563;">Espacios con disponibilidad activa para conectar ahora:</p>
-          ${listaHtml}
+          <p style="color:#4b5563;font-size:12px;margin-bottom:6px;">
+            Completá tu tarjeta para invitar a otros emprendedores que estén cerca tuyo.
+          </p>
+
+          <label class="field-label" for="perfil-nombre">Nombre y Apellido</label>
+          <input
+            id="perfil-nombre"
+            type="text"
+            class="drawer-input"
+            placeholder="Ej. Camila Pérez"
+            value="${escaparHtml(perfilUsuario.nombreApellido)}"
+          />
+
+          <label class="field-label" for="perfil-buscando">¿Qué estás buscando?</label>
+          <textarea
+            id="perfil-buscando"
+            class="drawer-textarea"
+            placeholder="Ej. Socios comerciales, feedback de mi app, charlar sobre IA..."
+          >${escaparHtml(perfilUsuario.buscando)}</textarea>
+
+          <label class="field-label" for="perfil-ofreciendo">¿Qué ofrecés?</label>
+          <textarea
+            id="perfil-ofreciendo"
+            class="drawer-textarea"
+            placeholder="Ej. Diseño UX, desarrollo web, contactos en retail..."
+          >${escaparHtml(perfilUsuario.ofreciendo)}</textarea>
+
+          <label class="field-label" for="perfil-lugar">¿Dónde estás ahora? (opcional)</label>
+          <select id="perfil-lugar" class="drawer-select">
+            <option value="">-- Elegí un espacio activo --</option>
+            ${opcionesLugares}
+          </select>
+
+          <button type="button" class="btn-primary" onclick="guardarDesdeFormularioPerfil()">Guardar mi perfil</button>
+          <button type="button" class="btn-dark" onclick="guardarDesdeFormularioPerfil(); toggleTab('matching')">Ir a invitar en Matching</button>
+          <div id="perfil-feedback"></div>
         `;
-      } else if (tab === "perfil") {
+      } else if (tab === "matching") {
+        const perfilIncompleto =
+          !perfilUsuario.nombreApellido || !perfilUsuario.buscando || !perfilUsuario.ofreciendo;
+
+        const opcionesActivos = activos
+          .map(
+            (l) =>
+              `<option value="${escaparHtml(l.nombre)}" ${
+                perfilUsuario.lugarActual === l.nombre ? "selected" : ""
+              }>${escaparHtml(l.nombre)}${l.comuna ? ` (Comuna ${escaparHtml(l.comuna)})` : ""}</option>`
+          )
+          .join("");
+
+        const lugarSeleccionado = activos.find((l) => l.nombre === perfilUsuario.lugarActual);
+
+        let cercanosHtml = "";
+        if (lugarSeleccionado) {
+          const cercanos = activos
+            .filter((l) => l.nombre !== lugarSeleccionado.nombre)
+            .map((l) => ({
+              ...l,
+              distanciaKm: calcularDistanciaKm(
+                lugarSeleccionado.lat,
+                lugarSeleccionado.lng,
+                l.lat,
+                l.lng
+              ),
+            }))
+            .sort((a, b) => a.distanciaKm - b.distanciaKm)
+            .slice(0, 4);
+
+          if (cercanos.length > 0) {
+            cercanosHtml = `
+              <label class="field-label" style="margin-top:12px;">Espacios activos cercanos para invitar</label>
+              ${cercanos
+                .map(
+                  (c) => `
+                <div class="drawer-result-item" onclick="enfocarLugar('${c.nombre.replace(/'/g, "\\'")}')">
+                  <div>
+                    <strong>${escaparHtml(c.nombre)}</strong><br/>
+                    <small style="color:#6b7280;">${escaparHtml(c.direccion || "CABA")}</small>
+                  </div>
+                  <span class="status-pill ok">a ${formatearDistancia(c.distanciaKm)}</span>
+                </div>
+              `
+                )
+                .join("")}
+            `;
+          }
+        }
+
         drawerEl.innerHTML = `
           <div class="drawer-header">
-            <span>Perfil</span>
+            <span>Matching · Aquí y ahora</span>
             <button type="button" class="drawer-close" onclick="cerrarDrawer()" aria-label="Cerrar">&times;</button>
           </div>
-          <p style="margin-bottom:6px;"><strong>Espacios cargados:</strong> ${lugaresCargados.length}</p>
-          <p style="margin-bottom:10px;"><strong>Activos ahora:</strong> ${lugaresCargados.filter((l) => l.activo).length}</p>
-          <a
-            href="estado.html"
-            style="display:block;text-align:center;padding:8px 10px;background:#111827;color:#fff;border-radius:7px;text-decoration:none;font-weight:600;"
-          >
-            Actualizar estado por QR
-          </a>
+
+          ${
+            perfilIncompleto
+              ? `<div class="alert-box">
+                  Completá tu <strong>Nombre y Apellido</strong>, <strong>¿Qué buscás?</strong> y <strong>¿Qué ofrecés?</strong> para enviar tu ficha completa.
+                  <button type="button" class="btn-dark" style="margin-top:6px;" onclick="toggleTab('perfil')">Completar perfil ahora</button>
+                </div>`
+              : `<div style="background:#f3f4f6;padding:8px;border-radius:7px;font-size:12px;">
+                  <strong>${escaparHtml(perfilUsuario.nombreApellido)}</strong><br/>
+                  <span style="color:#374151;"><b>Busco:</b> ${escaparHtml(perfilUsuario.buscando)}</span><br/>
+                  <span style="color:#374151;"><b>Ofrezco:</b> ${escaparHtml(perfilUsuario.ofreciendo)}</span>
+                </div>`
+          }
+
+          <label class="field-label" for="matching-lugar-select">Estoy aquí y ahora en:</label>
+          <select id="matching-lugar-select" class="drawer-select" onchange="cambiarLugarMatching(this.value)">
+            <option value="">-- Seleccioná café o coworking activo --</option>
+            ${opcionesActivos}
+          </select>
+
+          ${
+            lugarSeleccionado
+              ? `
+                <div class="invite-preview">${escaparHtml(construirTextoInvitacion(lugarSeleccionado))}</div>
+                <button type="button" class="btn-primary" onclick="enviarInvitacionWhatsApp()">Invitar por WhatsApp</button>
+                <div class="btn-row">
+                  <button type="button" class="btn-secondary" onclick="copiarInvitacion()">Copiar invitación</button>
+                  <button type="button" class="btn-secondary" onclick="compartirInvitacionNativa()">Compartir</button>
+                </div>
+                <div id="matching-feedback"></div>
+                ${cercanosHtml}
+              `
+              : `<p style="margin-top:8px;color:#6b7280;font-size:12px;">
+                  Elegí el café o coworking donde estás ahora (o tocá un pin del mapa y presioná <b>"Estoy acá ahora"</b>) para generar tu invitación.
+                </p>`
+          }
         `;
       }
     }
@@ -460,28 +956,34 @@
       const cont = document.getElementById("buscar-resultados");
       if (!cont) return;
 
-      const filtrados = lugaresCargados.filter((l) =>
-        !q ||
-        l.nombre.toLowerCase().includes(q) ||
-        l.direccion.toLowerCase().includes(q) ||
-        l.comuna.toLowerCase().includes(q) ||
-        l.estado.toLowerCase().includes(q)
+      const filtrados = lugaresCargados.filter(
+        (l) =>
+          !q ||
+          l.nombre.toLowerCase().includes(q) ||
+          l.direccion.toLowerCase().includes(q) ||
+          l.comuna.toLowerCase().includes(q) ||
+          l.estado.toLowerCase().includes(q)
       );
 
       if (!filtrados.length) {
-        cont.innerHTML = `<p style="color:#6b7280;padding:6px 0;">Sin resultados para "${query}".</p>`;
+        cont.innerHTML = `<p style="color:#6b7280;padding:6px 0;">Sin resultados para "${escaparHtml(query)}".</p>`;
         return;
       }
 
-      cont.innerHTML = filtrados.slice(0, 12).map((l) => `
+      cont.innerHTML = filtrados
+        .slice(0, 12)
+        .map(
+          (l) => `
         <div class="drawer-result-item" onclick="enfocarLugar('${l.nombre.replace(/'/g, "\\'")}')">
           <div>
-            <strong>${l.nombre}</strong><br/>
-            <small style="color:#6b7280;">${l.direccion || (l.comuna ? "Comuna " + l.comuna : "CABA")}</small>
+            <strong>${escaparHtml(l.nombre)}</strong><br/>
+            <small style="color:#6b7280;">${escaparHtml(l.direccion || (l.comuna ? "Comuna " + l.comuna : "CABA"))}</small>
           </div>
           <span class="status-pill ${l.activo ? "ok" : "off"}">${l.activo ? "Activo" : "Inactivo"}</span>
         </div>
-      `).join("");
+      `
+        )
+        .join("");
     }
 
     function toggleTab(tab) {
@@ -521,17 +1023,24 @@
           const imgUrl = obtenerUrlImagen(row, nombre);
           const marker = crearMarcador(lat, lng, activo, imgUrl, nombre);
 
+          const nombreEscapadoJs = nombre.replace(/'/g, "\\'");
+
           marker.bindPopup(`
             <div class="cowork-popup">
               ${
                 imgUrl
-                  ? `<img src="${imgUrl}" alt="${nombre}" loading="lazy" onerror="this.style.display='none'" />`
+                  ? `<img src="${imgUrl}" alt="${escaparHtml(nombre)}" loading="lazy" onerror="this.style.display='none'" />`
                   : ""
               }
-              <strong>${nombre}</strong><br/>
-              ${direccion ? `<span>${direccion}</span><br/>` : ""}
-              ${comuna ? `<small>Comuna ${comuna}</small><br/>` : ""}
-              <small>Estado: <b>${estado || "Sin dato"}</b></small>
+              <strong>${escaparHtml(nombre)}</strong><br/>
+              ${direccion ? `<span>${escaparHtml(direccion)}</span><br/>` : ""}
+              ${comuna ? `<small>Comuna ${escaparHtml(comuna)}</small><br/>` : ""}
+              <small>Estado: <b>${escaparHtml(estado || "Sin dato")}</b></small>
+              ${
+                activo
+                  ? `<button type="button" class="popup-checkin-btn" onclick="marcarEstoyAqui('${nombreEscapadoJs}')">Estoy acá ahora · Invitar</button>`
+                  : ""
+              }
             </div>
           `);
 
@@ -543,6 +1052,17 @@
         });
 
         debugEl.textContent = `Filas leídas: ${results.data.length} | Marcadores en mapa: ${agregados}`;
+        renderInvitacionRecibida();
+
+        if (invitacionRecibida && invitacionRecibida.lugarNombre) {
+          const destino = lugaresCargados.find(
+            (x) => x.nombre.toLowerCase() === invitacionRecibida.lugarNombre.toLowerCase()
+          );
+          if (destino) {
+            enfocarLugar(destino.nombre);
+            return;
+          }
+        }
 
         if (bounds.length > 0) {
           map.fitBounds(bounds, { padding: [50, 50], maxZoom: 15 });
