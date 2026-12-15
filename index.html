@@ -12,7 +12,7 @@
   />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
-  <!-- PapaParse para leer el CSV de Google Sheets -->
+  <!-- PapaParse para leer los CSV de Google Sheets -->
   <script src="https://unpkg.com/papaparse@5.4.1/papaparse.min.js"></script>
 
   <style>
@@ -110,9 +110,9 @@
       border-radius: 10px;
       box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
       padding: 13px;
-      width: 330px;
+      width: 340px;
       max-width: calc(100vw - 66px);
-      max-height: 70vh;
+      max-height: 72vh;
       overflow-y: auto;
       font-size: 13px;
     }
@@ -167,7 +167,7 @@
 
     .drawer-textarea {
       resize: vertical;
-      min-height: 58px;
+      min-height: 54px;
     }
 
     .drawer-result-item {
@@ -203,6 +203,11 @@
       color: #991b1b;
     }
 
+    .status-pill.people {
+      background: #dbeafe;
+      color: #1e40af;
+    }
+
     .btn-primary {
       margin-top: 10px;
       width: 100%;
@@ -221,6 +226,11 @@
 
     .btn-primary:hover {
       background: #15803d;
+    }
+
+    .btn-primary:disabled {
+      background: #9ca3af;
+      cursor: not-allowed;
     }
 
     .btn-dark {
@@ -256,29 +266,6 @@
       cursor: pointer;
     }
 
-    .btn-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 6px;
-      margin-top: 8px;
-    }
-
-    .btn-row button {
-      margin-top: 0;
-    }
-
-    .invite-preview {
-      margin-top: 10px;
-      padding: 10px;
-      border-radius: 8px;
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
-      font-size: 12px;
-      line-height: 1.45;
-      color: #1e293b;
-      white-space: pre-line;
-    }
-
     .alert-box {
       margin-top: 8px;
       padding: 8px 10px;
@@ -300,26 +287,24 @@
       text-align: center;
     }
 
-    /* Banner cuando alguien abre una invitación recibida por enlace */
-    .incoming-invite-card {
-      background: #111827;
-      color: #ffffff;
-      border-radius: 10px;
-      padding: 12px;
-      width: 330px;
-      max-width: calc(100vw - 66px);
-      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28);
+    .people-box {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
       font-size: 12px;
       line-height: 1.45;
     }
 
-    .incoming-invite-card h4 {
-      font-size: 13px;
-      margin-bottom: 6px;
-      color: #4ade80;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
+    .person-row {
+      padding: 6px 0;
+      border-bottom: 1px dashed #bbf7d0;
+    }
+
+    .person-row:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
     }
 
     #debug {
@@ -367,9 +352,8 @@
       filter: grayscale(60%) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3));
     }
 
-    .custom-pin.here-now img {
-      filter: drop-shadow(0 0 8px rgba(22, 163, 74, 0.95));
-      transform: scale(1.08);
+    .custom-pin.has-people img {
+      filter: drop-shadow(0 0 8px rgba(37, 99, 235, 0.9));
     }
 
     /* Puntito de estado en la esquina del logo */
@@ -384,9 +368,29 @@
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
     }
 
+    /* Contador de personas presentes arriba a la derecha del pin */
+    .pin-people-badge {
+      position: absolute;
+      top: -2px;
+      right: -2px;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 4px;
+      border-radius: 999px;
+      background: #2563eb;
+      color: #ffffff;
+      border: 2px solid #ffffff;
+      font-size: 10px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+    }
+
     .cowork-popup {
-      min-width: 200px;
-      max-width: 250px;
+      min-width: 210px;
+      max-width: 260px;
       font-size: 13px;
       line-height: 1.4;
     }
@@ -400,13 +404,22 @@
       display: block;
     }
 
+    .popup-people-list {
+      margin-top: 6px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      font-size: 12px;
+    }
+
     .popup-checkin-btn {
       margin-top: 8px;
       width: 100%;
       padding: 6px 8px;
       border: none;
       border-radius: 6px;
-      background: #111827;
+      background: #16a34a;
       color: #ffffff;
       font-size: 12px;
       font-weight: 700;
@@ -414,7 +427,7 @@
     }
 
     .popup-checkin-btn:hover {
-      background: #16a34a;
+      background: #15803d;
     }
   </style>
 </head>
@@ -440,7 +453,6 @@
       </button>
     </div>
 
-    <div id="incoming-invite-container"></div>
     <div id="menu-drawer" class="menu-drawer" aria-live="polite"></div>
   </div>
 
@@ -449,12 +461,21 @@
 
   <script>
     const GOOGLE_SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRdsKCYwH3FVRvA3qRyUn6KoCw2Y9lVaawfPchLtJTMB-3LNELKZwwHe9sptOgTSQ0lGUuL3A2l3pXq/pub?gid=0&single=true&output=csv";
+
+    // Pegá aquí la URL CSV publicada de la pestaña "checkins" de Google Sheets
+    const CHECKINS_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRdsKCYwH3FVRvA3qRyUn6KoCw2Y9lVaawfPchLtJTMB-3LNELKZwwHe9sptOgTSQ0lGUuL3A2l3pXq/pub?gid=163785726&single=true&output=csv";
+
+    // Pegá aquí la URL del Custom Webhook de Make para registrar "Estoy aquí"
+    const CHECKIN_WEBHOOK_URL = "https://hook.us2.make.com/7elka8pua11n73pnfri54ijkqfcjo6c7";
+
+    // Vigencia de check-ins en horas (para mostrar quién está ahora mismo)
+    const VIGENCIA_HORAS_CHECKIN = 3;
+
     const STORAGE_KEY_PERFIL = "walkindesk_perfil_v1";
     const IMAGENES_POR_NOMBRE = {};
 
     const debugEl = document.getElementById("debug");
     const drawerEl = document.getElementById("menu-drawer");
-    const incomingContainer = document.getElementById("incoming-invite-container");
 
     // Centro inicial en CABA
     const map = L.map("map").setView([-34.6037, -58.3816], 13);
@@ -471,18 +492,14 @@
     let activeTab = null;
     let lugaresCargados = [];
     let marcadoresPorNombre = {};
-    let invitacionRecibida = leerInvitacionDeUrl();
+    let checkinsActivos = []; // { lugar, nombre, busco, ofrecco, timestamp }
+    let initialFitDone = false;
 
     function cargarPerfilLocal() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY_PERFIL);
         if (!raw) {
-          return {
-            nombreApellido: "",
-            buscando: "",
-            ofreciendo: "",
-            lugarActual: "",
-          };
+          return { nombreApellido: "", buscando: "", ofreciendo: "", lugarActual: "" };
         }
         const parsed = JSON.parse(raw);
         return {
@@ -499,9 +516,7 @@
     function guardarPerfilLocal(perfil) {
       try {
         localStorage.setItem(STORAGE_KEY_PERFIL, JSON.stringify(perfil));
-      } catch (e) {
-        // Si el navegador bloquea storage, se mantiene en memoria durante la sesión
-      }
+      } catch (e) {}
     }
 
     let perfilUsuario = cargarPerfilLocal();
@@ -546,100 +561,61 @@
       return `${url}${separador}_t=${Date.now()}`;
     }
 
-    function calcularDistanciaKm(lat1, lon1, lat2, lon2) {
-      const R = 6371;
-      const dLat = ((lat2 - lat1) * Math.PI) / 180;
-      const dLon = ((lon2 - lon1) * Math.PI) / 180;
-      const a =
-        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-        Math.cos((lat1 * Math.PI) / 180) *
-          Math.cos((lat2 * Math.PI) / 180) *
-          Math.sin(dLon / 2) *
-          Math.sin(dLon / 2);
-      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-      return R * c;
+    function personasEnLugar(nombreLugar) {
+      if (!nombreLugar) return [];
+      const target = nombreLugar.trim().toLowerCase();
+      return checkinsActivos.filter((c) => c.lugar.trim().toLowerCase() === target);
     }
 
-    function formatearDistancia(km) {
-      if (km < 1) {
-        return `${Math.round(km * 1000)} m`;
-      }
-      return `${km.toFixed(1)} km`;
-    }
+    function construirPopupHtml(lugar) {
+      const personas = personasEnLugar(lugar.nombre);
+      const nombreEscapadoJs = lugar.nombre.replace(/'/g, "\\'");
 
-    // Codifica/decodifica invitación en el link para abrirla sin servidor
-    function crearEnlaceInvitacion(datos) {
-      const urlBase = `${window.location.origin}${window.location.pathname}`;
-      const params = new URLSearchParams();
-      params.set("n", datos.nombreApellido);
-      params.set("b", datos.buscando);
-      params.set("o", datos.ofreciendo);
-      params.set("l", datos.lugarNombre);
-      return `${urlBase}?${params.toString()}`;
-    }
+      const personasHtml = personas.length
+        ? `<div class="popup-people-list">
+            <strong>Están aquí ahora (${personas.length}):</strong><br/>
+            ${personas
+              .map(
+                (p) => `• <b>${escaparHtml(p.nombre)}</b>${p.busco ? ` — <i>Busca: ${escaparHtml(p.busco)}</i>` : ""}`
+              )
+              .join("<br/>")}
+          </div>`
+        : `<div style="margin-top:6px;color:#6b7280;font-size:12px;">Nadie marcó "Estoy aquí" todavía.</div>`;
 
-    function leerInvitacionDeUrl() {
-      const params = new URLSearchParams(window.location.search);
-      const nombre = (params.get("n") || "").trim();
-      const lugar = (params.get("l") || "").trim();
-      if (!nombre && !lugar) return null;
-      return {
-        nombreApellido: nombre || "Un emprendedor",
-        buscando: (params.get("b") || "").trim(),
-        ofreciendo: (params.get("o") || "").trim(),
-        lugarNombre: lugar,
-      };
-    }
-
-    function renderInvitacionRecibida() {
-      if (!invitacionRecibida) {
-        incomingContainer.innerHTML = "";
-        return;
-      }
-
-      const lugar = lugaresCargados.find(
-        (x) => x.nombre.toLowerCase() === invitacionRecibida.lugarNombre.toLowerCase()
-      );
-
-      incomingContainer.innerHTML = `
-        <div class="incoming-invite-card">
-          <h4>
-            <span>Invitación aquí y ahora</span>
-            <button type="button" class="drawer-close" style="color:#fff;" onclick="cerrarInvitacionRecibida()" aria-label="Cerrar">&times;</button>
-          </h4>
-          <p><strong>${escaparHtml(invitacionRecibida.nombreApellido)}</strong> está ahora en <strong>${escaparHtml(invitacionRecibida.lugarNombre)}</strong>${lugar && lugar.direccion ? ` (${escaparHtml(lugar.direccion)})` : ""}.</p>
-          ${invitacionRecibida.buscando ? `<p style="margin-top:4px;"><strong>Busca:</strong> ${escaparHtml(invitacionRecibida.buscando)}</p>` : ""}
-          ${invitacionRecibida.ofreciendo ? `<p style="margin-top:2px;"><strong>Ofrece:</strong> ${escaparHtml(invitacionRecibida.ofreciendo)}</p>` : ""}
+      return `
+        <div class="cowork-popup">
           ${
-            lugar
-              ? `<button type="button" class="btn-primary" style="margin-top:8px;" onclick="enfocarLugar('${lugar.nombre.replace(/'/g, "\\'")}')">Ver en el mapa</button>`
+            lugar.imgUrl
+              ? `<img src="${lugar.imgUrl}" alt="${escaparHtml(lugar.nombre)}" loading="lazy" onerror="this.style.display='none'" />`
+              : ""
+          }
+          <strong>${escaparHtml(lugar.nombre)}</strong><br/>
+          ${lugar.direccion ? `<span>${escaparHtml(lugar.direccion)}</span><br/>` : ""}
+          ${lugar.comuna ? `<small>Comuna ${escaparHtml(lugar.comuna)}</small><br/>` : ""}
+          <small>Estado: <b>${escaparHtml(lugar.estado || "Sin dato")}</b></small>
+          ${personasHtml}
+          ${
+            lugar.activo
+              ? `<button type="button" class="popup-checkin-btn" onclick="apretarEstoyAqui('${nombreEscapadoJs}')">Estoy aquí</button>`
               : ""
           }
         </div>
       `;
     }
 
-    function cerrarInvitacionRecibida() {
-      invitacionRecibida = null;
-      renderInvitacionRecibida();
-      if (window.history && window.history.replaceState) {
-        window.history.replaceState({}, document.title, window.location.pathname);
-      }
-    }
+    function crearMarcador(lugar) {
+      const markerColor = lugar.activo ? "#16a34a" : "#dc2626";
+      const personas = personasEnLugar(lugar.nombre);
+      const cantidadPersonas = personas.length;
 
-    function crearMarcador(lat, lng, activo, imgUrl, nombre) {
-      const markerColor = activo ? "#16a34a" : "#dc2626";
-      const esUbicacionActual =
-        perfilUsuario.lugarActual &&
-        perfilUsuario.lugarActual.toLowerCase() === nombre.toLowerCase();
-
-      if (imgUrl) {
+      if (lugar.imgUrl) {
         const icon = L.divIcon({
           className: "custom-pin-wrapper",
           html: `
-            <div class="custom-pin ${activo ? "activo" : "inactivo"} ${esUbicacionActual ? "here-now" : ""}">
-              <img src="${imgUrl}" alt="${escaparHtml(nombre)}" />
+            <div class="custom-pin ${lugar.activo ? "activo" : "inactivo"} ${cantidadPersonas > 0 ? "has-people" : ""}">
+              <img src="${lugar.imgUrl}" alt="${escaparHtml(lugar.nombre)}" />
               <span class="pin-status-badge" style="background:${markerColor};"></span>
+              ${cantidadPersonas > 0 ? `<span class="pin-people-badge">${cantidadPersonas}</span>` : ""}
             </div>
           `,
           iconSize: [56, 56],
@@ -647,10 +623,10 @@
           popupAnchor: [0, -52],
         });
 
-        return L.marker([lat, lng], { icon }).addTo(map);
+        return L.marker([lugar.lat, lugar.lng], { icon }).addTo(map);
       }
 
-      return L.circleMarker([lat, lng], {
+      return L.circleMarker([lugar.lat, lugar.lng], {
         radius: 10,
         fillColor: markerColor,
         color: "#ffffff",
@@ -658,6 +634,170 @@
         opacity: 1,
         fillOpacity: 0.95,
       }).addTo(map);
+    }
+
+    function renderizarMarcadoresEnMapa() {
+      Object.values(marcadoresPorNombre).forEach((entry) => {
+        if (entry && entry.marker) {
+          map.removeLayer(entry.marker);
+        }
+      });
+      marcadoresPorNombre = {};
+
+      const bounds = [];
+      lugaresCargados.forEach((lugar) => {
+        const marker = crearMarcador(lugar);
+        marker.bindPopup(construirPopupHtml(lugar));
+        marcadoresPorNombre[lugar.nombre] = { marker, lat: lugar.lat, lng: lugar.lng };
+        bounds.push([lugar.lat, lugar.lng]);
+      });
+
+      if (!initialFitDone && bounds.length > 0) {
+        map.fitBounds(bounds, { padding: [50, 50], maxZoom: 15 });
+        initialFitDone = true;
+      }
+    }
+
+    function cargarCheckinsDesdeCsv() {
+      if (!CHECKINS_CSV_URL) return;
+
+      const limiteMs = VIGENCIA_HORAS_CHECKIN * 60 * 60 * 1000;
+      const ahora = Date.now();
+
+      Papa.parse(urlCsvSinCache(CHECKINS_CSV_URL), {
+        download: true,
+        header: true,
+        skipEmptyLines: true,
+        complete: function (results) {
+          const recientes = [];
+
+          results.data.forEach((row) => {
+            const lugar = (row["Lugar"] || row["lugar"] || "").trim();
+            const nombre = (row["Nombre"] || row["nombre"] || "").trim();
+            const busco = (row["Busco"] || row["busco"] || "").trim();
+            const ofrecco = (row["Ofrezco"] || row["ofrezco"] || "").trim();
+            const tsRaw = (row["Timestamp"] || row["timestamp"] || "").trim();
+
+            if (!lugar || !nombre) return;
+
+            const ts = tsRaw ? Date.parse(tsRaw) : ahora;
+            if (!Number.isNaN(ts) && ahora - ts > limiteMs) {
+              return;
+            }
+
+            recientes.push({
+              lugar,
+              nombre,
+              busco,
+              ofrecco,
+              timestamp: Number.isNaN(ts) ? ahora : ts,
+            });
+          });
+
+          // Mantener check-ins locales recientes por si el CSV aún no reflejó un envío muy reciente
+          const localesRecientes = checkinsActivos.filter(
+            (localItem) =>
+              ahora - (localItem.timestamp || 0) < 120000 &&
+              !recientes.some(
+                (r) =>
+                  r.lugar.toLowerCase() === localItem.lugar.toLowerCase() &&
+                  r.nombre.toLowerCase() === localItem.nombre.toLowerCase()
+              )
+          );
+
+          checkinsActivos = [...recientes, ...localesRecientes];
+          renderizarMarcadoresEnMapa();
+          if (activeTab === "matching") {
+            renderDrawer("matching");
+          }
+        },
+      });
+    }
+
+    async function apretarEstoyAqui(nombreLugarSeleccionado) {
+      const lugarDestino =
+        nombreLugarSeleccionado ||
+        (document.getElementById("matching-lugar-select")
+          ? document.getElementById("matching-lugar-select").value
+          : "") ||
+        perfilUsuario.lugarActual;
+
+      if (!lugarDestino) {
+        const fb = document.getElementById("matching-feedback");
+        if (fb) fb.innerHTML = `<div class="alert-box">Elegí primero un café o coworking activo.</div>`;
+        return;
+      }
+
+      const nombreUsuario = (perfilUsuario.nombreApellido || "").trim();
+      if (!nombreUsuario) {
+        toggleTab("perfil");
+        const fb = document.getElementById("perfil-feedback");
+        if (fb) {
+          fb.innerHTML = `<div class="alert-box">Ingresá tu <strong>Nombre y Apellido</strong> para que otros vean quién está aquí.</div>`;
+        }
+        return;
+      }
+
+      perfilUsuario.lugarActual = lugarDestino;
+      guardarPerfilLocal(perfilUsuario);
+
+      const payload = {
+        lugar: lugarDestino,
+        nombre: nombreUsuario,
+        busco: (perfilUsuario.buscando || "").trim(),
+        ofrecco: (perfilUsuario.ofreciendo || "").trim(),
+      };
+
+      // Quitar check-in anterior del mismo nombre para evitar duplicados visibles en la misma sesión
+      checkinsActivos = checkinsActivos.filter(
+        (c) => c.nombre.trim().toLowerCase() !== nombreUsuario.toLowerCase()
+      );
+      checkinsActivos.push({
+        ...payload,
+        timestamp: Date.now(),
+      });
+
+      renderizarMarcadoresEnMapa();
+      enfocarLugar(lugarDestino);
+
+      if (activeTab !== "matching") {
+        activeTab = "matching";
+        document.querySelectorAll(".menu-btn").forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.tab === "matching");
+        });
+        drawerEl.classList.add("open");
+      }
+      renderDrawer("matching");
+
+      const fb = document.getElementById("matching-feedback");
+
+      if (!CHECKIN_WEBHOOK_URL) {
+        if (fb) {
+          fb.innerHTML = `<div class="alert-box">Marcado en tu vista como <strong>${escaparHtml(nombreUsuario)}</strong> en <strong>${escaparHtml(lugarDestino)}</strong>. Pegá <code>CHECKIN_WEBHOOK_URL</code> y <code>CHECKINS_CSV_URL</code> para compartirlo con otros usuarios.</div>`;
+        }
+        return;
+      }
+
+      try {
+        await fetch(CHECKIN_WEBHOOK_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+
+        if (fb) {
+          fb.innerHTML = `<div class="success-toast">¡Listo! Ya figurás como <strong>${escaparHtml(nombreUsuario)}</strong> en <strong>${escaparHtml(lugarDestino)}</strong>.</div>`;
+        }
+
+        setTimeout(() => {
+          cargarCheckinsDesdeCsv();
+        }, 2500);
+      } catch (err) {
+        if (fb) {
+          fb.innerHTML = `<div class="alert-box">Se guardó en tu vista, pero hubo un problema al enviar al Webhook.</div>`;
+        }
+      }
     }
 
     function cerrarDrawer() {
@@ -674,17 +814,6 @@
       item.marker.openPopup();
     }
 
-    function marcarEstoyAqui(nombreLugar) {
-      perfilUsuario.lugarActual = nombreLugar;
-      guardarPerfilLocal(perfilUsuario);
-      activeTab = "matching";
-      document.querySelectorAll(".menu-btn").forEach((btn) => {
-        btn.classList.toggle("active", btn.dataset.tab === "matching");
-      });
-      drawerEl.classList.add("open");
-      renderDrawer("matching");
-    }
-
     function guardarDesdeFormularioPerfil() {
       const nombreInput = document.getElementById("perfil-nombre");
       const buscandoInput = document.getElementById("perfil-buscando");
@@ -698,33 +827,12 @@
         lugarActual: lugarSelect ? lugarSelect.value : perfilUsuario.lugarActual,
       };
       guardarPerfilLocal(perfilUsuario);
+      renderizarMarcadoresEnMapa();
 
       const feedback = document.getElementById("perfil-feedback");
       if (feedback) {
-        feedback.innerHTML = `<div class="success-toast">Perfil guardado para esta sesión.</div>`;
+        feedback.innerHTML = `<div class="success-toast">Perfil guardado.</div>`;
       }
-    }
-
-    function construirTextoInvitacion(lugarObj) {
-      const nombre = perfilUsuario.nombreApellido || "Un emprendedor";
-      const buscando = perfilUsuario.buscando || "Conectar y charlar un rato";
-      const ofreciendo = perfilUsuario.ofreciendo || "Charla, ideas y networking";
-      const lugarNombre = lugarObj ? lugarObj.nombre : "un café / coworking";
-      const dir = lugarObj && lugarObj.direccion ? ` (${lugarObj.direccion})` : "";
-      const link = crearEnlaceInvitacion({
-        nombreApellido: nombre,
-        buscando,
-        ofreciendo,
-        lugarNombre,
-      });
-
-      return (
-        `¡Hola! Soy ${nombre}.\n` +
-        `Estoy aquí y ahora en ${lugarNombre}${dir} y te invito a acercarte si andás cerca.\n\n` +
-        `• Busco: ${buscando}\n` +
-        `• Ofrezco: ${ofreciendo}\n\n` +
-        `Ver punto en el mapa: ${link}`
-      );
     }
 
     function cambiarLugarMatching(nuevoLugar) {
@@ -733,49 +841,6 @@
       renderDrawer("matching");
       if (nuevoLugar) {
         enfocarLugar(nuevoLugar);
-      }
-    }
-
-    function enviarInvitacionWhatsApp() {
-      const lugarObj = lugaresCargados.find((l) => l.nombre === perfilUsuario.lugarActual);
-      if (!lugarObj) return;
-      const texto = construirTextoInvitacion(lugarObj);
-      const waUrl = `https://wa.me/?text=${encodeURIComponent(texto)}`;
-      window.open(waUrl, "_blank", "noopener,noreferrer");
-    }
-
-    async function copiarInvitacion() {
-      const lugarObj = lugaresCargados.find((l) => l.nombre === perfilUsuario.lugarActual);
-      if (!lugarObj) return;
-      const texto = construirTextoInvitacion(lugarObj);
-      const statusEl = document.getElementById("matching-feedback");
-      try {
-        await navigator.clipboard.writeText(texto);
-        if (statusEl) {
-          statusEl.innerHTML = `<div class="success-toast">Invitación copiada al portapapeles.</div>`;
-        }
-      } catch (e) {
-        if (statusEl) {
-          statusEl.innerHTML = `<div class="alert-box">No se pudo copiar automáticamente; seleccioná el texto de arriba y copialo.</div>`;
-        }
-      }
-    }
-
-    async function compartirInvitacionNativa() {
-      const lugarObj = lugaresCargados.find((l) => l.nombre === perfilUsuario.lugarActual);
-      if (!lugarObj) return;
-      const texto = construirTextoInvitacion(lugarObj);
-      if (navigator.share) {
-        try {
-          await navigator.share({
-            title: `Invitación en ${lugarObj.nombre}`,
-            text: texto,
-          });
-        } catch (e) {
-          // Usuario canceló el diálogo de compartir
-        }
-      } else {
-        copiarInvitacion();
       }
     }
 
@@ -815,12 +880,9 @@
 
         drawerEl.innerHTML = `
           <div class="drawer-header">
-            <span>Mi Perfil (en el momento)</span>
+            <span>Mi Perfil</span>
             <button type="button" class="drawer-close" onclick="cerrarDrawer()" aria-label="Cerrar">&times;</button>
           </div>
-          <p style="color:#4b5563;font-size:12px;margin-bottom:6px;">
-            Completá tu tarjeta para invitar a otros emprendedores que estén cerca tuyo.
-          </p>
 
           <label class="field-label" for="perfil-nombre">Nombre y Apellido</label>
           <input
@@ -835,118 +897,110 @@
           <textarea
             id="perfil-buscando"
             class="drawer-textarea"
-            placeholder="Ej. Socios comerciales, feedback de mi app, charlar sobre IA..."
+            placeholder="Ej. Socios, feedback de producto, charlar..."
           >${escaparHtml(perfilUsuario.buscando)}</textarea>
 
           <label class="field-label" for="perfil-ofreciendo">¿Qué ofrecés?</label>
           <textarea
             id="perfil-ofreciendo"
             class="drawer-textarea"
-            placeholder="Ej. Diseño UX, desarrollo web, contactos en retail..."
+            placeholder="Ej. Diseño UX, programación, contactos..."
           >${escaparHtml(perfilUsuario.ofreciendo)}</textarea>
 
-          <label class="field-label" for="perfil-lugar">¿Dónde estás ahora? (opcional)</label>
+          <label class="field-label" for="perfil-lugar">Café o coworking</label>
           <select id="perfil-lugar" class="drawer-select">
             <option value="">-- Elegí un espacio activo --</option>
             ${opcionesLugares}
           </select>
 
-          <button type="button" class="btn-primary" onclick="guardarDesdeFormularioPerfil()">Guardar mi perfil</button>
-          <button type="button" class="btn-dark" onclick="guardarDesdeFormularioPerfil(); toggleTab('matching')">Ir a invitar en Matching</button>
+          <button type="button" class="btn-primary" onclick="guardarDesdeFormularioPerfil()">Guardar perfil</button>
+          <button type="button" class="btn-dark" onclick="guardarDesdeFormularioPerfil(); toggleTab('matching')">Ir a Matching</button>
           <div id="perfil-feedback"></div>
         `;
       } else if (tab === "matching") {
-        const perfilIncompleto =
-          !perfilUsuario.nombreApellido || !perfilUsuario.buscando || !perfilUsuario.ofreciendo;
-
         const opcionesActivos = activos
-          .map(
-            (l) =>
-              `<option value="${escaparHtml(l.nombre)}" ${
-                perfilUsuario.lugarActual === l.nombre ? "selected" : ""
-              }>${escaparHtml(l.nombre)}${l.comuna ? ` (Comuna ${escaparHtml(l.comuna)})` : ""}</option>`
-          )
+          .map((l) => {
+            const cant = personasEnLugar(l.nombre).length;
+            return `<option value="${escaparHtml(l.nombre)}" ${
+              perfilUsuario.lugarActual === l.nombre ? "selected" : ""
+            }>${escaparHtml(l.nombre)}${cant > 0 ? ` (${cant} aquí)` : ""}</option>`;
+          })
           .join("");
 
         const lugarSeleccionado = activos.find((l) => l.nombre === perfilUsuario.lugarActual);
+        const presentesEnLugar = lugarSeleccionado ? personasEnLugar(lugarSeleccionado.nombre) : [];
 
-        let cercanosHtml = "";
-        if (lugarSeleccionado) {
-          const cercanos = activos
-            .filter((l) => l.nombre !== lugarSeleccionado.nombre)
-            .map((l) => ({
-              ...l,
-              distanciaKm: calcularDistanciaKm(
-                lugarSeleccionado.lat,
-                lugarSeleccionado.lng,
-                l.lat,
-                l.lng
-              ),
-            }))
-            .sort((a, b) => a.distanciaKm - b.distanciaKm)
-            .slice(0, 4);
+        const presentesHtml = lugarSeleccionado
+          ? `<div class="people-box">
+              <strong>Quiénes están aquí en ${escaparHtml(lugarSeleccionado.nombre)}:</strong>
+              ${
+                presentesEnLugar.length
+                  ? presentesEnLugar
+                      .map(
+                        (p) => `
+                      <div class="person-row">
+                        <strong>${escaparHtml(p.nombre)}</strong>
+                        ${p.busco ? `<br/><small><b>Busca:</b> ${escaparHtml(p.busco)}</small>` : ""}
+                        ${p.ofrecco ? `<br/><small><b>Ofrece:</b> ${escaparHtml(p.ofrecco)}</small>` : ""}
+                      </div>
+                    `
+                      )
+                      .join("")
+                  : `<div style="margin-top:4px;color:#4b5563;">Todavía nadie marcó "Estoy aquí" en este lugar.</div>`
+              }
+            </div>`
+          : "";
 
-          if (cercanos.length > 0) {
-            cercanosHtml = `
-              <label class="field-label" style="margin-top:12px;">Espacios activos cercanos para invitar</label>
-              ${cercanos
-                .map(
-                  (c) => `
-                <div class="drawer-result-item" onclick="enfocarLugar('${c.nombre.replace(/'/g, "\\'")}')">
-                  <div>
-                    <strong>${escaparHtml(c.nombre)}</strong><br/>
-                    <small style="color:#6b7280;">${escaparHtml(c.direccion || "CABA")}</small>
-                  </div>
-                  <span class="status-pill ok">a ${formatearDistancia(c.distanciaKm)}</span>
+        const todosPresentesHtml = checkinsActivos.length
+          ? `
+            <label class="field-label" style="margin-top:12px;">Personas presentes ahora mismo</label>
+            ${checkinsActivos
+              .map(
+                (p) => `
+              <div class="drawer-result-item" onclick="enfocarLugar('${p.lugar.replace(/'/g, "\\'")}')">
+                <div>
+                  <strong>${escaparHtml(p.nombre)}</strong><br/>
+                  <small style="color:#4b5563;">en <b>${escaparHtml(p.lugar)}</b>${p.busco ? ` · Busca: ${escaparHtml(p.busco)}` : ""}</small>
                 </div>
-              `
-                )
-                .join("")}
-            `;
-          }
-        }
+                <span class="status-pill people">Aquí</span>
+              </div>
+            `
+              )
+              .join("")}
+          `
+          : `<p style="margin-top:10px;color:#6b7280;font-size:12px;">Aún no hay check-ins activos registrados.</p>`;
 
         drawerEl.innerHTML = `
           <div class="drawer-header">
-            <span>Matching · Aquí y ahora</span>
+            <span>Matching · Estoy aquí</span>
             <button type="button" class="drawer-close" onclick="cerrarDrawer()" aria-label="Cerrar">&times;</button>
           </div>
 
-          ${
-            perfilIncompleto
-              ? `<div class="alert-box">
-                  Completá tu <strong>Nombre y Apellido</strong>, <strong>¿Qué buscás?</strong> y <strong>¿Qué ofrecés?</strong> para enviar tu ficha completa.
-                  <button type="button" class="btn-dark" style="margin-top:6px;" onclick="toggleTab('perfil')">Completar perfil ahora</button>
-                </div>`
-              : `<div style="background:#f3f4f6;padding:8px;border-radius:7px;font-size:12px;">
-                  <strong>${escaparHtml(perfilUsuario.nombreApellido)}</strong><br/>
-                  <span style="color:#374151;"><b>Busco:</b> ${escaparHtml(perfilUsuario.buscando)}</span><br/>
-                  <span style="color:#374151;"><b>Ofrezco:</b> ${escaparHtml(perfilUsuario.ofreciendo)}</span>
-                </div>`
-          }
+          <div style="background:#f3f4f6;padding:8px;border-radius:7px;font-size:12px;">
+            <strong>Tu nombre visible:</strong> ${
+              perfilUsuario.nombreApellido
+                ? escaparHtml(perfilUsuario.nombreApellido)
+                : `<span style="color:#b91c1c;">Sin cargar (completalo en Perfil)</span>`
+            }
+          </div>
 
-          <label class="field-label" for="matching-lugar-select">Estoy aquí y ahora en:</label>
+          <label class="field-label" for="matching-lugar-select">Seleccioná un café o coworking activo</label>
           <select id="matching-lugar-select" class="drawer-select" onchange="cambiarLugarMatching(this.value)">
-            <option value="">-- Seleccioná café o coworking activo --</option>
+            <option value="">-- Elegí un espacio --</option>
             ${opcionesActivos}
           </select>
 
-          ${
-            lugarSeleccionado
-              ? `
-                <div class="invite-preview">${escaparHtml(construirTextoInvitacion(lugarSeleccionado))}</div>
-                <button type="button" class="btn-primary" onclick="enviarInvitacionWhatsApp()">Invitar por WhatsApp</button>
-                <div class="btn-row">
-                  <button type="button" class="btn-secondary" onclick="copiarInvitacion()">Copiar invitación</button>
-                  <button type="button" class="btn-secondary" onclick="compartirInvitacionNativa()">Compartir</button>
-                </div>
-                <div id="matching-feedback"></div>
-                ${cercanosHtml}
-              `
-              : `<p style="margin-top:8px;color:#6b7280;font-size:12px;">
-                  Elegí el café o coworking donde estás ahora (o tocá un pin del mapa y presioná <b>"Estoy acá ahora"</b>) para generar tu invitación.
-                </p>`
-          }
+          <button
+            type="button"
+            class="btn-primary"
+            onclick="apretarEstoyAqui()"
+          >
+            Estoy aquí
+          </button>
+
+          <div id="matching-feedback"></div>
+          ${presentesHtml}
+          ${todosPresentesHtml}
         `;
       }
     }
@@ -1004,10 +1058,7 @@
       header: true,
       skipEmptyLines: true,
       complete: function (results) {
-        const bounds = [];
-        let agregados = 0;
         lugaresCargados = [];
-        marcadoresPorNombre = {};
 
         results.data.forEach((row) => {
           const nombre = (row["Nombre"] || "").trim();
@@ -1021,52 +1072,14 @@
 
           const activo = estado.toLowerCase().includes("activ");
           const imgUrl = obtenerUrlImagen(row, nombre);
-          const marker = crearMarcador(lat, lng, activo, imgUrl, nombre);
 
-          const nombreEscapadoJs = nombre.replace(/'/g, "\\'");
-
-          marker.bindPopup(`
-            <div class="cowork-popup">
-              ${
-                imgUrl
-                  ? `<img src="${imgUrl}" alt="${escaparHtml(nombre)}" loading="lazy" onerror="this.style.display='none'" />`
-                  : ""
-              }
-              <strong>${escaparHtml(nombre)}</strong><br/>
-              ${direccion ? `<span>${escaparHtml(direccion)}</span><br/>` : ""}
-              ${comuna ? `<small>Comuna ${escaparHtml(comuna)}</small><br/>` : ""}
-              <small>Estado: <b>${escaparHtml(estado || "Sin dato")}</b></small>
-              ${
-                activo
-                  ? `<button type="button" class="popup-checkin-btn" onclick="marcarEstoyAqui('${nombreEscapadoJs}')">Estoy acá ahora · Invitar</button>`
-                  : ""
-              }
-            </div>
-          `);
-
-          lugaresCargados.push({ nombre, estado, comuna, direccion, lat, lng, activo });
-          marcadoresPorNombre[nombre] = { marker, lat, lng };
-
-          bounds.push([lat, lng]);
-          agregados++;
+          lugaresCargados.push({ nombre, estado, comuna, direccion, lat, lng, activo, imgUrl });
         });
 
-        debugEl.textContent = `Filas leídas: ${results.data.length} | Marcadores en mapa: ${agregados}`;
-        renderInvitacionRecibida();
-
-        if (invitacionRecibida && invitacionRecibida.lugarNombre) {
-          const destino = lugaresCargados.find(
-            (x) => x.nombre.toLowerCase() === invitacionRecibida.lugarNombre.toLowerCase()
-          );
-          if (destino) {
-            enfocarLugar(destino.nombre);
-            return;
-          }
-        }
-
-        if (bounds.length > 0) {
-          map.fitBounds(bounds, { padding: [50, 50], maxZoom: 15 });
-        }
+        debugEl.textContent = `Filas leídas: ${results.data.length} | Marcadores en mapa: ${lugaresCargados.length}`;
+        renderizarMarcadoresEnMapa();
+        cargarCheckinsDesdeCsv();
+        setInterval(cargarCheckinsDesdeCsv, 30000);
       },
       error: function (err) {
         debugEl.textContent =
