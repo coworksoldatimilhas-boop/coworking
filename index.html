@@ -23,7 +23,7 @@
     body { font-family: Arial, sans-serif; color: #111827; }
     #map { width: 100vw; height: 100vh; }
 
-    /* Menú superior izquierdo: estado + menú volante */
+    /* Menú superior izquierdo: logo + estado + menú volante */
     .top-stack {
       position: fixed;
       top: 12px;
@@ -33,6 +33,25 @@
       flex-direction: column;
       gap: 8px;
       max-width: calc(100vw - 66px);
+    }
+
+    .brand-header {
+      background: #ffffff;
+      padding: 7px 12px;
+      border-radius: 10px;
+      box-shadow: 0 3px 12px rgba(0, 0, 0, 0.16);
+      display: inline-flex;
+      align-items: center;
+      width: fit-content;
+      cursor: pointer;
+    }
+
+    .brand-header img {
+      height: 36px;
+      width: auto;
+      max-width: 210px;
+      object-fit: contain;
+      display: block;
     }
 
     .topbar {
@@ -116,7 +135,7 @@
       padding: 13px;
       width: 350px;
       max-width: calc(100vw - 66px);
-      max-height: 75vh;
+      max-height: 72vh;
       overflow-y: auto;
       font-size: 13px;
     }
@@ -533,6 +552,14 @@
 </head>
 <body>
   <div class="top-stack">
+    <div class="brand-header" onclick="map.setView([-34.6037, -58.3816], 13)" title="WALK-in desk">
+      <img
+        src="imagenes/logowalkindesk.png"
+        alt="WALK-in desk"
+        onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='logowalkindesk.png';}else{this.style.display='none';}"
+      />
+    </div>
+
     <div class="topbar">
       <span><span class="dot dot-green"></span>Activo</span>
       <span><span class="dot dot-red"></span>Inactivo / Otro</span>
@@ -823,7 +850,6 @@
         bounds.push([lugar.lat, lugar.lng]);
       });
 
-      // Renderizar personas en la calle que tengan coordenadas (GPS, domicilio manual o QR)
       checkinsActivos.forEach((c) => {
         const esLocalConocido = lugaresCargados.some(
           (l) => l.nombre.trim().toLowerCase() === c.lugar.trim().toLowerCase()
@@ -1078,7 +1104,6 @@
       }
     }
 
-    // 1) GPS del navegador
     function activarGpsUsuario() {
       const fb = document.getElementById("perfil-loc-feedback");
       if (!navigator.geolocation) {
@@ -1135,7 +1160,6 @@
       );
     }
 
-    // 2) Carga manual con calle y altura en CABA
     async function buscarDomicilioManual() {
       const input = document.getElementById("perfil-domicilio-input");
       const fb = document.getElementById("perfil-loc-feedback");
@@ -1187,7 +1211,6 @@
       }
     }
 
-    // 3) Procesar texto o URL leído desde un QR
     function aplicarResultadoQr(textoQr) {
       const raw = String(textoQr || "").trim();
       const fb = document.getElementById("perfil-loc-feedback");
@@ -1238,7 +1261,6 @@
         }
       } catch (e) {}
 
-      // Si el QR contiene directamente el nombre de un café/coworking o una dirección en texto
       const localDirecto = lugaresCargados.find(
         (l) => l.nombre.trim().toLowerCase() === raw.toLowerCase()
       );
