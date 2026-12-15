@@ -15,6 +15,9 @@
   <!-- PapaParse para leer los CSV de Google Sheets -->
   <script src="https://unpkg.com/papaparse@5.4.1/papaparse.min.js"></script>
 
+  <!-- html5-qrcode para escanear QR con la cámara desde Perfil -->
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { font-family: Arial, sans-serif; color: #111827; }
@@ -54,6 +57,7 @@
     }
     .dot-green { background: #16a34a; }
     .dot-red { background: #dc2626; }
+    .dot-blue { background: #2563eb; }
 
     /* Menú volante: buscar / matching / perfil */
     .floating-menu {
@@ -110,9 +114,9 @@
       border-radius: 10px;
       box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
       padding: 13px;
-      width: 340px;
+      width: 350px;
       max-width: calc(100vw - 66px);
-      max-height: 72vh;
+      max-height: 75vh;
       overflow-y: auto;
       font-size: 13px;
     }
@@ -148,7 +152,7 @@
       font-weight: 700;
       color: #374151;
       margin-bottom: 4px;
-      margin-top: 8px;
+      margin-top: 9px;
       text-transform: uppercase;
       letter-spacing: 0.3px;
     }
@@ -167,7 +171,7 @@
 
     .drawer-textarea {
       resize: vertical;
-      min-height: 54px;
+      min-height: 52px;
     }
 
     .drawer-result-item {
@@ -228,9 +232,23 @@
       background: #15803d;
     }
 
-    .btn-primary:disabled {
-      background: #9ca3af;
-      cursor: not-allowed;
+    .btn-blue {
+      margin-top: 8px;
+      width: 100%;
+      padding: 8px 12px;
+      border: none;
+      background: #2563eb;
+      color: #ffffff;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+      display: block;
+    }
+
+    .btn-blue:hover {
+      background: #1d4ed8;
     }
 
     .btn-dark {
@@ -264,6 +282,67 @@
       font-size: 12px;
       font-weight: 600;
       cursor: pointer;
+    }
+
+    .inline-input-row {
+      display: flex;
+      gap: 6px;
+      align-items: stretch;
+    }
+
+    .inline-input-row .drawer-input {
+      flex: 1;
+    }
+
+    .inline-input-row button {
+      margin-top: 0;
+      width: auto;
+      padding: 0 12px;
+      white-space: nowrap;
+    }
+
+    .loc-mode-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      margin-top: 6px;
+    }
+
+    .loc-mode-btn {
+      border: 1px solid #d1d5db;
+      background: #f9fafb;
+      color: #374151;
+      border-radius: 6px;
+      padding: 6px 4px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .loc-mode-btn.active {
+      background: #111827;
+      color: #ffffff;
+      border-color: #111827;
+    }
+
+    .loc-summary-box {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 7px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      font-size: 12px;
+      color: #1e3a8a;
+      line-height: 1.4;
+    }
+
+    #qr-reader-box {
+      margin-top: 8px;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid #d1d5db;
+      background: #000000;
     }
 
     .alert-box {
@@ -388,6 +467,27 @@
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
     }
 
+    /* Pin de persona en la calle (GPS / domicilio / QR) */
+    .street-person-pin {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: #2563eb;
+      color: #ffffff;
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.65);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .street-person-pin.is-me {
+      background: #16a34a;
+      box-shadow: 0 0 0 5px rgba(22, 163, 74, 0.25), 0 2px 8px rgba(0, 0, 0, 0.4);
+    }
+
     .cowork-popup {
       min-width: 210px;
       max-width: 260px;
@@ -436,6 +536,7 @@
     <div class="topbar">
       <span><span class="dot dot-green"></span>Activo</span>
       <span><span class="dot dot-red"></span>Inactivo / Otro</span>
+      <span><span class="dot dot-blue"></span>En la calle</span>
     </div>
 
     <div class="floating-menu" role="navigation" aria-label="Menú principal">
@@ -463,15 +564,15 @@
     const GOOGLE_SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRdsKCYwH3FVRvA3qRyUn6KoCw2Y9lVaawfPchLtJTMB-3LNELKZwwHe9sptOgTSQ0lGUuL3A2l3pXq/pub?gid=0&single=true&output=csv";
 
     // Pegá aquí la URL CSV publicada de la pestaña "checkins" de Google Sheets
-    const CHECKINS_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRdsKCYwH3FVRvA3qRyUn6KoCw2Y9lVaawfPchLtJTMB-3LNELKZwwHe9sptOgTSQ0lGUuL3A2l3pXq/pub?gid=163785726&single=true&output=csv";
+    const CHECKINS_CSV_URL = "";
 
     // Pegá aquí la URL del Custom Webhook de Make para registrar "Estoy aquí"
-    const CHECKIN_WEBHOOK_URL = "https://hook.us2.make.com/7elka8pua11n73pnfri54ijkqfcjo6c7";
+    const CHECKIN_WEBHOOK_URL = "";
 
-    // Vigencia de check-ins en horas (para mostrar quién está ahora mismo)
+    // Vigencia de check-ins en horas
     const VIGENCIA_HORAS_CHECKIN = 3;
 
-    const STORAGE_KEY_PERFIL = "walkindesk_perfil_v1";
+    const STORAGE_KEY_PERFIL = "walkindesk_perfil_v2";
     const IMAGENES_POR_NOMBRE = {};
 
     const debugEl = document.getElementById("debug");
@@ -492,14 +593,27 @@
     let activeTab = null;
     let lugaresCargados = [];
     let marcadoresPorNombre = {};
-    let checkinsActivos = []; // { lugar, nombre, busco, ofrecco, timestamp }
+    let marcadoresCalle = [];
+    let miMarcadorPropio = null;
+    let checkinsActivos = []; // { lugar, nombre, busco, ofrecco, lat, lng, timestamp }
     let initialFitDone = false;
+    let modoUbicacionPerfil = "espacio"; // "espacio" | "gps" | "manual" | "qr"
+    let qrScannerInstance = null;
 
     function cargarPerfilLocal() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY_PERFIL);
         if (!raw) {
-          return { nombreApellido: "", buscando: "", ofreciendo: "", lugarActual: "" };
+          return {
+            nombreApellido: "",
+            buscando: "",
+            ofreciendo: "",
+            lugarActual: "",
+            tipoUbicacion: "espacio",
+            domicilioManual: "",
+            lat: null,
+            lng: null,
+          };
         }
         const parsed = JSON.parse(raw);
         return {
@@ -507,9 +621,22 @@
           buscando: parsed.buscando || "",
           ofreciendo: parsed.ofreciendo || "",
           lugarActual: parsed.lugarActual || "",
+          tipoUbicacion: parsed.tipoUbicacion || "espacio",
+          domicilioManual: parsed.domicilioManual || "",
+          lat: typeof parsed.lat === "number" ? parsed.lat : null,
+          lng: typeof parsed.lng === "number" ? parsed.lng : null,
         };
       } catch (e) {
-        return { nombreApellido: "", buscando: "", ofreciendo: "", lugarActual: "" };
+        return {
+          nombreApellido: "",
+          buscando: "",
+          ofreciendo: "",
+          lugarActual: "",
+          tipoUbicacion: "espacio",
+          domicilioManual: "",
+          lat: null,
+          lng: null,
+        };
       }
     }
 
@@ -520,6 +647,7 @@
     }
 
     let perfilUsuario = cargarPerfilLocal();
+    modoUbicacionPerfil = perfilUsuario.tipoUbicacion || "espacio";
 
     function escaparHtml(str) {
       return String(str || "")
@@ -533,6 +661,13 @@
     function parseCoord(value) {
       if (value === undefined || value === null) return NaN;
       return parseFloat(String(value).trim().replace(",", "."));
+    }
+
+    function obtenerIniciales(nombre) {
+      const partes = String(nombre || "").trim().split(/\s+/).filter(Boolean);
+      if (!partes.length) return "YO";
+      if (partes.length === 1) return partes[0].slice(0, 2).toUpperCase();
+      return (partes[0][0] + partes[partes.length - 1][0]).toUpperCase();
     }
 
     function obtenerUrlImagen(row, nombre) {
@@ -636,6 +771,39 @@
       }).addTo(map);
     }
 
+    function actualizarMiMarcadorEnMapa() {
+      if (miMarcadorPropio) {
+        map.removeLayer(miMarcadorPropio);
+        miMarcadorPropio = null;
+      }
+
+      if (
+        typeof perfilUsuario.lat === "number" &&
+        !Number.isNaN(perfilUsuario.lat) &&
+        typeof perfilUsuario.lng === "number" &&
+        !Number.isNaN(perfilUsuario.lng)
+      ) {
+        const iniciales = obtenerIniciales(perfilUsuario.nombreApellido);
+        const icon = L.divIcon({
+          className: "custom-pin-wrapper",
+          html: `<div class="street-person-pin is-me" title="Tu ubicación">${escaparHtml(iniciales)}</div>`,
+          iconSize: [34, 34],
+          iconAnchor: [17, 17],
+          popupAnchor: [0, -16],
+        });
+
+        miMarcadorPropio = L.marker([perfilUsuario.lat, perfilUsuario.lng], { icon }).addTo(map);
+        miMarcadorPropio.bindPopup(`
+          <div class="cowork-popup">
+            <strong>${escaparHtml(perfilUsuario.nombreApellido || "Tu ubicación")}</strong><br/>
+            <span>${escaparHtml(perfilUsuario.lugarActual || "Ubicación en la calle")}</span><br/>
+            ${perfilUsuario.buscando ? `<small><b>Busco:</b> ${escaparHtml(perfilUsuario.buscando)}</small><br/>` : ""}
+            ${perfilUsuario.ofreciendo ? `<small><b>Ofrezco:</b> ${escaparHtml(perfilUsuario.ofreciendo)}</small>` : ""}
+          </div>
+        `);
+      }
+    }
+
     function renderizarMarcadoresEnMapa() {
       Object.values(marcadoresPorNombre).forEach((entry) => {
         if (entry && entry.marker) {
@@ -644,6 +812,9 @@
       });
       marcadoresPorNombre = {};
 
+      marcadoresCalle.forEach((m) => map.removeLayer(m));
+      marcadoresCalle = [];
+
       const bounds = [];
       lugaresCargados.forEach((lugar) => {
         const marker = crearMarcador(lugar);
@@ -651,6 +822,44 @@
         marcadoresPorNombre[lugar.nombre] = { marker, lat: lugar.lat, lng: lugar.lng };
         bounds.push([lugar.lat, lugar.lng]);
       });
+
+      // Renderizar personas en la calle que tengan coordenadas (GPS, domicilio manual o QR)
+      checkinsActivos.forEach((c) => {
+        const esLocalConocido = lugaresCargados.some(
+          (l) => l.nombre.trim().toLowerCase() === c.lugar.trim().toLowerCase()
+        );
+        if (esLocalConocido) return;
+        if (typeof c.lat !== "number" || Number.isNaN(c.lat) || typeof c.lng !== "number" || Number.isNaN(c.lng)) {
+          return;
+        }
+        if (
+          perfilUsuario.nombreApellido &&
+          c.nombre.trim().toLowerCase() === perfilUsuario.nombreApellido.trim().toLowerCase()
+        ) {
+          return;
+        }
+
+        const icon = L.divIcon({
+          className: "custom-pin-wrapper",
+          html: `<div class="street-person-pin">${escaparHtml(obtenerIniciales(c.nombre))}</div>`,
+          iconSize: [34, 34],
+          iconAnchor: [17, 17],
+          popupAnchor: [0, -16],
+        });
+
+        const m = L.marker([c.lat, c.lng], { icon }).addTo(map);
+        m.bindPopup(`
+          <div class="cowork-popup">
+            <strong>${escaparHtml(c.nombre)}</strong><br/>
+            <span>${escaparHtml(c.lugar)}</span><br/>
+            ${c.busco ? `<small><b>Busca:</b> ${escaparHtml(c.busco)}</small><br/>` : ""}
+            ${c.ofrecco ? `<small><b>Ofrece:</b> ${escaparHtml(c.ofrecco)}</small>` : ""}
+          </div>
+        `);
+        marcadoresCalle.push(m);
+      });
+
+      actualizarMiMarcadorEnMapa();
 
       if (!initialFitDone && bounds.length > 0) {
         map.fitBounds(bounds, { padding: [50, 50], maxZoom: 15 });
@@ -677,6 +886,8 @@
             const busco = (row["Busco"] || row["busco"] || "").trim();
             const ofrecco = (row["Ofrezco"] || row["ofrezco"] || "").trim();
             const tsRaw = (row["Timestamp"] || row["timestamp"] || "").trim();
+            const lat = parseCoord(row["Latitud"] || row["latitud"] || row["lat"]);
+            const lng = parseCoord(row["Longitud"] || row["longitud"] || row["lng"]);
 
             if (!lugar || !nombre) return;
 
@@ -690,11 +901,12 @@
               nombre,
               busco,
               ofrecco,
+              lat: Number.isNaN(lat) ? null : lat,
+              lng: Number.isNaN(lng) ? null : lng,
               timestamp: Number.isNaN(ts) ? ahora : ts,
             });
           });
 
-          // Mantener check-ins locales recientes por si el CSV aún no reflejó un envío muy reciente
           const localesRecientes = checkinsActivos.filter(
             (localItem) =>
               ahora - (localItem.timestamp || 0) < 120000 &&
@@ -724,7 +936,7 @@
 
       if (!lugarDestino) {
         const fb = document.getElementById("matching-feedback");
-        if (fb) fb.innerHTML = `<div class="alert-box">Elegí primero un café o coworking activo.</div>`;
+        if (fb) fb.innerHTML = `<div class="alert-box">Elegí primero un café, coworking o tu ubicación en Perfil.</div>`;
         return;
       }
 
@@ -738,7 +950,19 @@
         return;
       }
 
+      const localObj = lugaresCargados.find(
+        (l) => l.nombre.trim().toLowerCase() === lugarDestino.trim().toLowerCase()
+      );
+
+      const latEnvio = localObj ? localObj.lat : perfilUsuario.lat;
+      const lngEnvio = localObj ? localObj.lng : perfilUsuario.lng;
+
       perfilUsuario.lugarActual = lugarDestino;
+      if (localObj) {
+        perfilUsuario.tipoUbicacion = "espacio";
+        perfilUsuario.lat = localObj.lat;
+        perfilUsuario.lng = localObj.lng;
+      }
       guardarPerfilLocal(perfilUsuario);
 
       const payload = {
@@ -746,19 +970,27 @@
         nombre: nombreUsuario,
         busco: (perfilUsuario.buscando || "").trim(),
         ofrecco: (perfilUsuario.ofreciendo || "").trim(),
+        lat: typeof latEnvio === "number" && !Number.isNaN(latEnvio) ? latEnvio : "",
+        lng: typeof lngEnvio === "number" && !Number.isNaN(lngEnvio) ? lngEnvio : "",
       };
 
-      // Quitar check-in anterior del mismo nombre para evitar duplicados visibles en la misma sesión
       checkinsActivos = checkinsActivos.filter(
         (c) => c.nombre.trim().toLowerCase() !== nombreUsuario.toLowerCase()
       );
       checkinsActivos.push({
         ...payload,
+        lat: typeof latEnvio === "number" && !Number.isNaN(latEnvio) ? latEnvio : null,
+        lng: typeof lngEnvio === "number" && !Number.isNaN(lngEnvio) ? lngEnvio : null,
         timestamp: Date.now(),
       });
 
       renderizarMarcadoresEnMapa();
-      enfocarLugar(lugarDestino);
+      if (localObj) {
+        enfocarLugar(lugarDestino);
+      } else if (typeof latEnvio === "number" && typeof lngEnvio === "number") {
+        map.setView([latEnvio, lngEnvio], 16, { animate: true });
+        if (miMarcadorPropio) miMarcadorPropio.openPopup();
+      }
 
       if (activeTab !== "matching") {
         activeTab = "matching";
@@ -773,7 +1005,7 @@
 
       if (!CHECKIN_WEBHOOK_URL) {
         if (fb) {
-          fb.innerHTML = `<div class="alert-box">Marcado en tu vista como <strong>${escaparHtml(nombreUsuario)}</strong> en <strong>${escaparHtml(lugarDestino)}</strong>. Pegá <code>CHECKIN_WEBHOOK_URL</code> y <code>CHECKINS_CSV_URL</code> para compartirlo con otros usuarios.</div>`;
+          fb.innerHTML = `<div class="alert-box">Marcado en tu vista como <strong>${escaparHtml(nombreUsuario)}</strong> en <strong>${escaparHtml(lugarDestino)}</strong>. Configurá <code>CHECKIN_WEBHOOK_URL</code> y <code>CHECKINS_CSV_URL</code> para compartirlo con todos.</div>`;
         }
         return;
       }
@@ -800,7 +1032,22 @@
       }
     }
 
+    function detenerScannerQr() {
+      if (qrScannerInstance) {
+        qrScannerInstance
+          .stop()
+          .then(() => {
+            qrScannerInstance.clear();
+            qrScannerInstance = null;
+          })
+          .catch(() => {
+            qrScannerInstance = null;
+          });
+      }
+    }
+
     function cerrarDrawer() {
+      detenerScannerQr();
       activeTab = null;
       drawerEl.classList.remove("open");
       drawerEl.innerHTML = "";
@@ -809,9 +1056,239 @@
 
     function enfocarLugar(nombre) {
       const item = marcadoresPorNombre[nombre];
-      if (!item) return;
-      map.setView([item.lat, item.lng], 16, { animate: true });
-      item.marker.openPopup();
+      if (item) {
+        map.setView([item.lat, item.lng], 16, { animate: true });
+        item.marker.openPopup();
+        return;
+      }
+      const checkinCalle = checkinsActivos.find(
+        (c) => c.lugar.trim().toLowerCase() === nombre.trim().toLowerCase() && typeof c.lat === "number" && typeof c.lng === "number"
+      );
+      if (checkinCalle) {
+        map.setView([checkinCalle.lat, checkinCalle.lng], 16, { animate: true });
+      }
+    }
+
+    function cambiarModoUbicacionPerfil(nuevoModo) {
+      detenerScannerQr();
+      modoUbicacionPerfil = nuevoModo;
+      renderDrawer("perfil");
+      if (nuevoModo === "qr") {
+        setTimeout(iniciarLectorQr, 80);
+      }
+    }
+
+    // 1) GPS del navegador
+    function activarGpsUsuario() {
+      const fb = document.getElementById("perfil-loc-feedback");
+      if (!navigator.geolocation) {
+        if (fb) fb.innerHTML = `<div class="alert-box">Tu navegador no soporta geolocalización GPS.</div>`;
+        return;
+      }
+
+      if (fb) {
+        fb.innerHTML = `<div style="margin-top:6px;color:#374151;font-size:12px;">Obteniendo ubicación GPS...</div>`;
+      }
+
+      navigator.geolocation.getCurrentPosition(
+        async (pos) => {
+          const lat = Number(pos.coords.latitude.toFixed(6));
+          const lng = Number(pos.coords.longitude.toFixed(6));
+          let etiquetaCalle = `En la calle (GPS: ${lat}, ${lng})`;
+
+          try {
+            const resp = await fetch(
+              `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&accept-language=es`
+            );
+            if (resp.ok) {
+              const data = await resp.json();
+              const road = data.address && (data.address.road || data.address.pedestrian);
+              const house = data.address && data.address.house_number;
+              const barrio = data.address && (data.address.suburb || data.address.neighbourhood);
+              if (road) {
+                etiquetaCalle = `${road}${house ? " " + house : ""}${barrio ? " (" + barrio + ")" : ""}`;
+              }
+            }
+          } catch (e) {}
+
+          perfilUsuario.tipoUbicacion = "gps";
+          perfilUsuario.lat = lat;
+          perfilUsuario.lng = lng;
+          perfilUsuario.lugarActual = etiquetaCalle;
+          guardarPerfilLocal(perfilUsuario);
+          actualizarMiMarcadorEnMapa();
+          map.setView([lat, lng], 16, { animate: true });
+          if (miMarcadorPropio) miMarcadorPropio.openPopup();
+
+          renderDrawer("perfil");
+          const fb2 = document.getElementById("perfil-loc-feedback");
+          if (fb2) {
+            fb2.innerHTML = `<div class="success-toast">GPS activo: ${escaparHtml(etiquetaCalle)}</div>`;
+          }
+        },
+        (err) => {
+          if (fb) {
+            fb.innerHTML = `<div class="alert-box">No se pudo acceder al GPS (${escaparHtml(err.message)}). Revisá los permisos de ubicación del navegador.</div>`;
+          }
+        },
+        { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
+      );
+    }
+
+    // 2) Carga manual con calle y altura en CABA
+    async function buscarDomicilioManual() {
+      const input = document.getElementById("perfil-domicilio-input");
+      const fb = document.getElementById("perfil-loc-feedback");
+      const consulta = input ? input.value.trim() : "";
+
+      if (!consulta) {
+        if (fb) fb.innerHTML = `<div class="alert-box">Escribí una calle y altura (ej. Av. Santa Fe 1860).</div>`;
+        return;
+      }
+
+      if (fb) {
+        fb.innerHTML = `<div style="margin-top:6px;color:#374151;font-size:12px;">Buscando dirección en CABA...</div>`;
+      }
+
+      try {
+        const q = encodeURIComponent(`${consulta}, Ciudad Autónoma de Buenos Aires, Argentina`);
+        const resp = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=${q}`);
+        const resultados = resp.ok ? await resp.json() : [];
+
+        if (!resultados || !resultados.length) {
+          if (fb) {
+            fb.innerHTML = `<div class="alert-box">No encontramos "${escaparHtml(consulta)}" en CABA. Probá poniendo calle y número exacto.</div>`;
+          }
+          return;
+        }
+
+        const lat = Number(parseFloat(resultados[0].lat).toFixed(6));
+        const lng = Number(parseFloat(resultados[0].lon).toFixed(6));
+
+        perfilUsuario.tipoUbicacion = "manual";
+        perfilUsuario.domicilioManual = consulta;
+        perfilUsuario.lat = lat;
+        perfilUsuario.lng = lng;
+        perfilUsuario.lugarActual = `${consulta}, CABA`;
+        guardarPerfilLocal(perfilUsuario);
+        actualizarMiMarcadorEnMapa();
+        map.setView([lat, lng], 16, { animate: true });
+        if (miMarcadorPropio) miMarcadorPropio.openPopup();
+
+        renderDrawer("perfil");
+        const fb2 = document.getElementById("perfil-loc-feedback");
+        if (fb2) {
+          fb2.innerHTML = `<div class="success-toast">Dirección ubicada en el mapa: ${escaparHtml(perfilUsuario.lugarActual)}</div>`;
+        }
+      } catch (e) {
+        if (fb) {
+          fb.innerHTML = `<div class="alert-box">Error al consultar el domicilio. Intentá nuevamente.</div>`;
+        }
+      }
+    }
+
+    // 3) Procesar texto o URL leído desde un QR
+    function aplicarResultadoQr(textoQr) {
+      const raw = String(textoQr || "").trim();
+      const fb = document.getElementById("perfil-loc-feedback");
+      if (!raw) return;
+
+      detenerScannerQr();
+
+      try {
+        if (/^https?:\/\//i.test(raw)) {
+          const url = new URL(raw);
+          const qrLugar = (url.searchParams.get("qr_lugar") || url.searchParams.get("lugar") || "").trim();
+          const qrLat = parseCoord(url.searchParams.get("qr_lat") || url.searchParams.get("lat"));
+          const qrLng = parseCoord(url.searchParams.get("qr_lng") || url.searchParams.get("lng"));
+          const qrLabel = (url.searchParams.get("qr_label") || url.searchParams.get("label") || "").trim();
+
+          if (qrLugar) {
+            const matchLocal = lugaresCargados.find(
+              (l) => l.nombre.trim().toLowerCase() === qrLugar.toLowerCase()
+            );
+            perfilUsuario.tipoUbicacion = "qr";
+            perfilUsuario.lugarActual = matchLocal ? matchLocal.nombre : qrLugar;
+            perfilUsuario.lat = matchLocal ? matchLocal.lat : (!Number.isNaN(qrLat) ? qrLat : null);
+            perfilUsuario.lng = matchLocal ? matchLocal.lng : (!Number.isNaN(qrLng) ? qrLng : null);
+            guardarPerfilLocal(perfilUsuario);
+            actualizarMiMarcadorEnMapa();
+            if (typeof perfilUsuario.lat === "number" && typeof perfilUsuario.lng === "number") {
+              map.setView([perfilUsuario.lat, perfilUsuario.lng], 16, { animate: true });
+            }
+            renderDrawer("perfil");
+            const fb2 = document.getElementById("perfil-loc-feedback");
+            if (fb2) fb2.innerHTML = `<div class="success-toast">QR detectado: ${escaparHtml(perfilUsuario.lugarActual)}</div>`;
+            return;
+          }
+
+          if (!Number.isNaN(qrLat) && !Number.isNaN(qrLng)) {
+            perfilUsuario.tipoUbicacion = "qr";
+            perfilUsuario.lat = qrLat;
+            perfilUsuario.lng = qrLng;
+            perfilUsuario.lugarActual = qrLabel || `Punto QR (${qrLat}, ${qrLng})`;
+            guardarPerfilLocal(perfilUsuario);
+            actualizarMiMarcadorEnMapa();
+            map.setView([qrLat, qrLng], 16, { animate: true });
+            renderDrawer("perfil");
+            const fb2 = document.getElementById("perfil-loc-feedback");
+            if (fb2) fb2.innerHTML = `<div class="success-toast">Ubicación QR cargada: ${escaparHtml(perfilUsuario.lugarActual)}</div>`;
+            return;
+          }
+        }
+      } catch (e) {}
+
+      // Si el QR contiene directamente el nombre de un café/coworking o una dirección en texto
+      const localDirecto = lugaresCargados.find(
+        (l) => l.nombre.trim().toLowerCase() === raw.toLowerCase()
+      );
+      if (localDirecto) {
+        perfilUsuario.tipoUbicacion = "qr";
+        perfilUsuario.lugarActual = localDirecto.nombre;
+        perfilUsuario.lat = localDirecto.lat;
+        perfilUsuario.lng = localDirecto.lng;
+        guardarPerfilLocal(perfilUsuario);
+        actualizarMiMarcadorEnMapa();
+        enfocarLugar(localDirecto.nombre);
+        renderDrawer("perfil");
+        const fb2 = document.getElementById("perfil-loc-feedback");
+        if (fb2) fb2.innerHTML = `<div class="success-toast">QR reconocido: ${escaparHtml(localDirecto.nombre)}</div>`;
+      } else {
+        perfilUsuario.tipoUbicacion = "qr";
+        perfilUsuario.lugarActual = raw;
+        guardarPerfilLocal(perfilUsuario);
+        renderDrawer("perfil");
+        const fb2 = document.getElementById("perfil-loc-feedback");
+        if (fb2) fb2.innerHTML = `<div class="success-toast">QR leído: ${escaparHtml(raw)}</div>`;
+      }
+    }
+
+    function iniciarLectorQr() {
+      const container = document.getElementById("qr-reader-box");
+      const fb = document.getElementById("perfil-loc-feedback");
+      if (!container) return;
+
+      if (typeof Html5Qrcode === "undefined") {
+        if (fb) fb.innerHTML = `<div class="alert-box">No se cargó el lector de cámara QR. Verificá tu conexión.</div>`;
+        return;
+      }
+
+      detenerScannerQr();
+      qrScannerInstance = new Html5Qrcode("qr-reader-box");
+      qrScannerInstance
+        .start(
+          { facingMode: "environment" },
+          { fps: 10, qrbox: { width: 210, height: 210 } },
+          (decodedText) => {
+            aplicarResultadoQr(decodedText);
+          },
+          () => {}
+        )
+        .catch(() => {
+          if (fb) {
+            fb.innerHTML = `<div class="alert-box">No se pudo abrir la cámara. Revisá los permisos de cámara del navegador o pegá el código abajo.</div>`;
+          }
+        });
     }
 
     function guardarDesdeFormularioPerfil() {
@@ -820,12 +1297,19 @@
       const ofreciendoInput = document.getElementById("perfil-ofreciendo");
       const lugarSelect = document.getElementById("perfil-lugar");
 
-      perfilUsuario = {
-        nombreApellido: nombreInput ? nombreInput.value.trim() : "",
-        buscando: buscandoInput ? buscandoInput.value.trim() : "",
-        ofreciendo: ofreciendoInput ? ofreciendoInput.value.trim() : "",
-        lugarActual: lugarSelect ? lugarSelect.value : perfilUsuario.lugarActual,
-      };
+      perfilUsuario.nombreApellido = nombreInput ? nombreInput.value.trim() : "";
+      perfilUsuario.buscando = buscandoInput ? buscandoInput.value.trim() : "";
+      perfilUsuario.ofreciendo = ofreciendoInput ? ofreciendoInput.value.trim() : "";
+
+      if (modoUbicacionPerfil === "espacio" && lugarSelect) {
+        const elegido = lugarSelect.value;
+        perfilUsuario.tipoUbicacion = "espacio";
+        perfilUsuario.lugarActual = elegido;
+        const obj = lugaresCargados.find((l) => l.nombre === elegido);
+        perfilUsuario.lat = obj ? obj.lat : null;
+        perfilUsuario.lng = obj ? obj.lng : null;
+      }
+
       guardarPerfilLocal(perfilUsuario);
       renderizarMarcadoresEnMapa();
 
@@ -837,7 +1321,14 @@
 
     function cambiarLugarMatching(nuevoLugar) {
       perfilUsuario.lugarActual = nuevoLugar;
+      const obj = lugaresCargados.find((l) => l.nombre === nuevoLugar);
+      if (obj) {
+        perfilUsuario.tipoUbicacion = "espacio";
+        perfilUsuario.lat = obj.lat;
+        perfilUsuario.lng = obj.lng;
+      }
       guardarPerfilLocal(perfilUsuario);
+      renderizarMarcadoresEnMapa();
       renderDrawer("matching");
       if (nuevoLugar) {
         enfocarLugar(nuevoLugar);
@@ -878,6 +1369,59 @@
           )
           .join("");
 
+        let bloqueUbicacionHtml = "";
+        if (modoUbicacionPerfil === "espacio") {
+          bloqueUbicacionHtml = `
+            <select id="perfil-lugar" class="drawer-select" style="margin-top:6px;">
+              <option value="">-- Elegí un café o coworking activo --</option>
+              ${opcionesLugares}
+            </select>
+          `;
+        } else if (modoUbicacionPerfil === "gps") {
+          bloqueUbicacionHtml = `
+            <button type="button" class="btn-blue" onclick="activarGpsUsuario()">
+              Activar GPS y ubicarme en el mapa
+            </button>
+          `;
+        } else if (modoUbicacionPerfil === "manual") {
+          bloqueUbicacionHtml = `
+            <div class="inline-input-row" style="margin-top:6px;">
+              <input
+                id="perfil-domicilio-input"
+                type="text"
+                class="drawer-input"
+                placeholder="Calle y altura (ej. Av. Santa Fe 1860)"
+                value="${escaparHtml(perfilUsuario.domicilioManual)}"
+              />
+              <button type="button" class="btn-blue" onclick="buscarDomicilioManual()">Ubicar</button>
+            </div>
+          `;
+        } else if (modoUbicacionPerfil === "qr") {
+          bloqueUbicacionHtml = `
+            <div id="qr-reader-box"></div>
+            <div class="inline-input-row" style="margin-top:6px;">
+              <input
+                id="perfil-qr-manual-input"
+                type="text"
+                class="drawer-input"
+                placeholder="O pegá aquí el enlace / texto del QR"
+              />
+              <button type="button" class="btn-blue" onclick="aplicarResultadoQr(document.getElementById('perfil-qr-manual-input').value)">Cargar</button>
+            </div>
+          `;
+        }
+
+        const resumenUbicacion = perfilUsuario.lugarActual
+          ? `<div class="loc-summary-box">
+              <strong>Ubicación actual:</strong> ${escaparHtml(perfilUsuario.lugarActual)}
+              ${
+                typeof perfilUsuario.lat === "number" && typeof perfilUsuario.lng === "number"
+                  ? `<br/><small>Coords: ${perfilUsuario.lat}, ${perfilUsuario.lng}</small>`
+                  : ""
+              }
+            </div>`
+          : "";
+
         drawerEl.innerHTML = `
           <div class="drawer-header">
             <span>Mi Perfil</span>
@@ -907,25 +1451,42 @@
             placeholder="Ej. Diseño UX, programación, contactos..."
           >${escaparHtml(perfilUsuario.ofreciendo)}</textarea>
 
-          <label class="field-label" for="perfil-lugar">Café o coworking</label>
-          <select id="perfil-lugar" class="drawer-select">
-            <option value="">-- Elegí un espacio activo --</option>
-            ${opcionesLugares}
-          </select>
+          <label class="field-label">¿Cómo querés ubicarte?</label>
+          <div class="loc-mode-tabs">
+            <button type="button" class="loc-mode-btn ${modoUbicacionPerfil === "espacio" ? "active" : ""}" onclick="cambiarModoUbicacionPerfil('espacio')">Local</button>
+            <button type="button" class="loc-mode-btn ${modoUbicacionPerfil === "gps" ? "active" : ""}" onclick="cambiarModoUbicacionPerfil('gps')">GPS</button>
+            <button type="button" class="loc-mode-btn ${modoUbicacionPerfil === "manual" ? "active" : ""}" onclick="cambiarModoUbicacionPerfil('manual')">Calle</button>
+            <button type="button" class="loc-mode-btn ${modoUbicacionPerfil === "qr" ? "active" : ""}" onclick="cambiarModoUbicacionPerfil('qr')">QR</button>
+          </div>
+
+          ${bloqueUbicacionHtml}
+          <div id="perfil-loc-feedback"></div>
+          ${resumenUbicacion}
 
           <button type="button" class="btn-primary" onclick="guardarDesdeFormularioPerfil()">Guardar perfil</button>
-          <button type="button" class="btn-dark" onclick="guardarDesdeFormularioPerfil(); toggleTab('matching')">Ir a Matching</button>
+          <button type="button" class="btn-dark" onclick="guardarDesdeFormularioPerfil(); toggleTab('matching')">Publicar "Estoy aquí" en Matching</button>
           <div id="perfil-feedback"></div>
         `;
       } else if (tab === "matching") {
-        const opcionesActivos = activos
-          .map((l) => {
-            const cant = personasEnLugar(l.nombre).length;
-            return `<option value="${escaparHtml(l.nombre)}" ${
-              perfilUsuario.lugarActual === l.nombre ? "selected" : ""
-            }>${escaparHtml(l.nombre)}${cant > 0 ? ` (${cant} aquí)` : ""}</option>`;
-          })
-          .join("");
+        const esUbicacionEnCalle =
+          perfilUsuario.lugarActual &&
+          !activos.some((l) => l.nombre === perfilUsuario.lugarActual);
+
+        const opcionesActivos = `
+          ${
+            esUbicacionEnCalle
+              ? `<option value="${escaparHtml(perfilUsuario.lugarActual)}" selected>${escaparHtml(perfilUsuario.lugarActual)} (En la calle)</option>`
+              : ""
+          }
+          ${activos
+            .map((l) => {
+              const cant = personasEnLugar(l.nombre).length;
+              return `<option value="${escaparHtml(l.nombre)}" ${
+                perfilUsuario.lugarActual === l.nombre ? "selected" : ""
+              }>${escaparHtml(l.nombre)}${cant > 0 ? ` (${cant} aquí)` : ""}</option>`;
+            })
+            .join("")}
+        `;
 
         const lugarSeleccionado = activos.find((l) => l.nombre === perfilUsuario.lugarActual);
         const presentesEnLugar = lugarSeleccionado ? personasEnLugar(lugarSeleccionado.nombre) : [];
@@ -984,9 +1545,9 @@
             }
           </div>
 
-          <label class="field-label" for="matching-lugar-select">Seleccioná un café o coworking activo</label>
+          <label class="field-label" for="matching-lugar-select">Tu ubicación o espacio activo</label>
           <select id="matching-lugar-select" class="drawer-select" onchange="cambiarLugarMatching(this.value)">
-            <option value="">-- Elegí un espacio --</option>
+            <option value="">-- Elegí un espacio o usá GPS/Calle/QR en Perfil --</option>
             ${opcionesActivos}
           </select>
 
@@ -1041,6 +1602,7 @@
     }
 
     function toggleTab(tab) {
+      detenerScannerQr();
       if (activeTab === tab) {
         cerrarDrawer();
         return;
@@ -1051,6 +1613,21 @@
       });
       drawerEl.classList.add("open");
       renderDrawer(tab);
+      if (tab === "perfil" && modoUbicacionPerfil === "qr") {
+        setTimeout(iniciarLectorQr, 80);
+      }
+    }
+
+    function procesarParametrosQrUrl() {
+      const params = new URLSearchParams(window.location.search);
+      if (
+        params.get("qr_lugar") ||
+        params.get("lugar") ||
+        (params.get("qr_lat") && params.get("qr_lng")) ||
+        (params.get("lat") && params.get("lng"))
+      ) {
+        aplicarResultadoQr(window.location.href);
+      }
     }
 
     Papa.parse(urlCsvSinCache(GOOGLE_SHEET_CSV_URL), {
@@ -1077,6 +1654,7 @@
         });
 
         debugEl.textContent = `Filas leídas: ${results.data.length} | Marcadores en mapa: ${lugaresCargados.length}`;
+        procesarParametrosQrUrl();
         renderizarMarcadoresEnMapa();
         cargarCheckinsDesdeCsv();
         setInterval(cargarCheckinsDesdeCsv, 30000);
