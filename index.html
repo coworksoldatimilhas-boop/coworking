@@ -327,67 +327,6 @@
       cursor: pointer;
     }
 
-    .inline-input-row {
-      display: flex;
-      gap: 6px;
-      align-items: stretch;
-    }
-
-    .inline-input-row .drawer-input {
-      flex: 1;
-    }
-
-    .inline-input-row button {
-      margin-top: 0;
-      width: auto;
-      padding: 0 12px;
-      white-space: nowrap;
-    }
-
-    .loc-mode-tabs {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 4px;
-      margin-top: 6px;
-    }
-
-    .loc-mode-btn {
-      border: 1px solid #d1d5db;
-      background: #f9fafb;
-      color: #374151;
-      border-radius: 6px;
-      padding: 6px 4px;
-      font-size: 11px;
-      font-weight: 700;
-      cursor: pointer;
-      text-align: center;
-    }
-
-    .loc-mode-btn.active {
-      background: #111827;
-      color: #ffffff;
-      border-color: #111827;
-    }
-
-    .loc-summary-box {
-      margin-top: 8px;
-      padding: 8px 10px;
-      border-radius: 7px;
-      background: #eff6ff;
-      border: 1px solid #bfdbfe;
-      font-size: 12px;
-      color: #1e3a8a;
-      line-height: 1.4;
-    }
-
-    #qr-reader-box {
-      margin-top: 8px;
-      border-radius: 8px;
-      overflow: hidden;
-      border: 1px solid #d1d5db;
-      background: #000000;
-    }
-
     .alert-box {
       margin-top: 8px;
       padding: 8px 10px;
@@ -658,10 +597,10 @@
   <script>
     const GOOGLE_SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRdsKCYwH3FVRvA3qRyUn6KoCw2Y9lVaawfPchLtJTMB-3LNELKZwwHe9sptOgTSQ0lGUuL3A2l3pXq/pub?gid=0&single=true&output=csv";
 
-    // Pegá aquí la URL CSV publicada de la pestaña "checkins" de Google Sheets
+    // URL CSV publicada de la pestaña "checkins" de Google Sheets
     const CHECKINS_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRdsKCYwH3FVRvA3qRyUn6KoCw2Y9lVaawfPchLtJTMB-3LNELKZwwHe9sptOgTSQ0lGUuL3A2l3pXq/pub?gid=163785726&single=true&output=csv";
 
-    // Pegá aquí la URL del Custom Webhook de Make para registrar "Estoy aquí"
+    // URL del Custom Webhook de Make para registrar "Estoy aquí"
     const CHECKIN_WEBHOOK_URL = "https://hook.us2.make.com/7elka8pua11n73pnfri54ijkqfcjo6c7";
 
     // Vigencia de check-ins en horas
@@ -692,7 +631,6 @@
     let miMarcadorPropio = null;
     let checkinsActivos = []; // { lugar, nombre, busco, ofrecco, lat, lng, timestamp }
     let initialFitDone = false;
-    let modoUbicacionPerfil = "espacio"; // "espacio" | "gps" | "manual" | "qr"
     let qrScannerInstance = null;
 
     function cargarPerfilLocal() {
@@ -742,7 +680,6 @@
     }
 
     let perfilUsuario = cargarPerfilLocal();
-    modoUbicacionPerfil = perfilUsuario.tipoUbicacion || "espacio";
 
     function escaparHtml(str) {
       return String(str || "")
@@ -797,9 +734,28 @@
       return checkinsActivos.filter((c) => c.lugar.trim().toLowerCase() === target);
     }
 
+    function consolidarUltimoCheckinPorPersona(lista) {
+      const porPersona = new Map();
+
+      lista.forEach((item) => {
+        const clavePersona = String(item.nombre || "").trim().toLowerCase();
+        if (!clavePersona) return;
+
+        const actual = porPersona.get(clavePersona);
+        const tsItem = typeof item.timestamp === "number" && !Number.isNaN(item.timestamp) ? item.timestamp : 0;
+        const tsActual = actual && typeof actual.timestamp === "number" && !Number.isNaN(actual.timestamp) ? actual.timestamp : -1;
+
+        if (!actual || tsItem >= tsActual) {
+          porPersona.set(clavePersona, item);
+        }
+      });
+
+      return Array.from(porPersona.values());
+    }
+
     function construirPopupHtml(lugar) {
       const personas = personasEnLugar(lugar.nombre);
-      const nombreEscapadoJs = lugar.nombre.replace(/'/g, "\\'");
+      const nombreEscapadoJs = lugar.nombre.replace(/'/g, "\'");
 
       const personasHtml = personas.length
         ? `<div class="popup-people-list">
@@ -1002,16 +958,10 @@
           });
 
           const localesRecientes = checkinsActivos.filter(
-            (localItem) =>
-              ahora - (localItem.timestamp || 0) < 120000 &&
-              !recientes.some(
-                (r) =>
-                  r.lugar.toLowerCase() === localItem.lugar.toLowerCase() &&
-                  r.nombre.toLowerCase() === localItem.nombre.toLowerCase()
-              )
+            (localItem) => ahora - (localItem.timestamp || 0) < 120000
           );
 
-          checkinsActivos = [...recientes, ...localesRecientes];
+          checkinsActivos = consolidarUltimoCheckinPorPersona([...recientes, ...localesRecientes]);
           renderizarMarcadoresEnMapa();
           if (activeTab === "matching") {
             renderDrawer("matching");
@@ -1059,6 +1009,7 @@
       }
       guardarPerfilLocal(perfilUsuario);
 
+      const ahoraTs = Date.now();
       const payload = {
         lugar: lugarDestino,
         nombre: nombreUsuario,
@@ -1068,15 +1019,17 @@
         lng: typeof lngEnvio === "number" && !Number.isNaN(lngEnvio) ? lngEnvio : "",
       };
 
-      checkinsActivos = checkinsActivos.filter(
-        (c) => c.nombre.trim().toLowerCase() !== nombreUsuario.toLowerCase()
-      );
-      checkinsActivos.push({
-        ...payload,
-        lat: typeof latEnvio === "number" && !Number.isNaN(latEnvio) ? latEnvio : null,
-        lng: typeof lngEnvio === "number" && !Number.isNaN(lngEnvio) ? lngEnvio : null,
-        timestamp: Date.now(),
-      });
+      checkinsActivos = consolidarUltimoCheckinPorPersona([
+        ...checkinsActivos.filter(
+          (c) => c.nombre.trim().toLowerCase() !== nombreUsuario.toLowerCase()
+        ),
+        {
+          ...payload,
+          lat: typeof latEnvio === "number" && !Number.isNaN(latEnvio) ? latEnvio : null,
+          lng: typeof lngEnvio === "number" && !Number.isNaN(lngEnvio) ? lngEnvio : null,
+          timestamp: ahoraTs,
+        },
+      ]);
 
       renderizarMarcadoresEnMapa();
       if (localObj) {
@@ -1365,7 +1318,7 @@
             ${checkinsActivos
               .map(
                 (p) => `
-              <div class="drawer-result-item" onclick="enfocarLugar('${p.lugar.replace(/'/g, "\\'")}')">
+              <div class="drawer-result-item" onclick="enfocarLugar('${p.lugar.replace(/'/g, "\'")}')">
                 <div>
                   <strong>${escaparHtml(p.nombre)}</strong><br/>
                   <small style="color:#4b5563;">en <b>${escaparHtml(p.lugar)}</b>${p.busco ? ` · Busca: ${escaparHtml(p.busco)}` : ""}</small>
@@ -1406,6 +1359,14 @@
             Estoy aquí
           </button>
 
+          <button
+            type="button"
+            class="btn-secondary"
+            onclick="cargarCheckinsDesdeCsv()"
+          >
+            Actualizar lista ahora
+          </button>
+
           <div id="matching-feedback"></div>
           ${presentesHtml}
           ${todosPresentesHtml}
@@ -1436,7 +1397,7 @@
         .slice(0, 12)
         .map(
           (l) => `
-        <div class="drawer-result-item" onclick="enfocarLugar('${l.nombre.replace(/'/g, "\\'")}')">
+        <div class="drawer-result-item" onclick="enfocarLugar('${l.nombre.replace(/'/g, "\'")}')">
           <div>
             <strong>${escaparHtml(l.nombre)}</strong><br/>
             <small style="color:#6b7280;">${escaparHtml(l.direccion || (l.comuna ? "Comuna " + l.comuna : "CABA"))}</small>
