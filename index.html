@@ -1030,7 +1030,7 @@
 
       if (!lugarDestino) {
         const fb = document.getElementById("matching-feedback");
-        if (fb) fb.innerHTML = `<div class="alert-box">Elegí primero un café, coworking o tu ubicación en Perfil.</div>`;
+        if (fb) fb.innerHTML = `<div class="alert-box">Elegí primero un café o coworking activo en Matching o tocá un pin en el mapa.</div>`;
         return;
       }
 
@@ -1163,128 +1163,9 @@
       }
     }
 
-    function cambiarModoUbicacionPerfil(nuevoModo) {
-      detenerScannerQr();
-      modoUbicacionPerfil = nuevoModo;
-      renderDrawer("perfil");
-      if (nuevoModo === "qr") {
-        setTimeout(iniciarLectorQr, 80);
-      }
-    }
-
-    function activarGpsUsuario() {
-      const fb = document.getElementById("perfil-loc-feedback");
-      if (!navigator.geolocation) {
-        if (fb) fb.innerHTML = `<div class="alert-box">Tu navegador no soporta geolocalización GPS.</div>`;
-        return;
-      }
-
-      if (fb) {
-        fb.innerHTML = `<div style="margin-top:6px;color:#374151;font-size:12px;">Obteniendo ubicación GPS...</div>`;
-      }
-
-      navigator.geolocation.getCurrentPosition(
-        async (pos) => {
-          const lat = Number(pos.coords.latitude.toFixed(6));
-          const lng = Number(pos.coords.longitude.toFixed(6));
-          let etiquetaCalle = `En la calle (GPS: ${lat}, ${lng})`;
-
-          try {
-            const resp = await fetch(
-              `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&accept-language=es`
-            );
-            if (resp.ok) {
-              const data = await resp.json();
-              const road = data.address && (data.address.road || data.address.pedestrian);
-              const house = data.address && data.address.house_number;
-              const barrio = data.address && (data.address.suburb || data.address.neighbourhood);
-              if (road) {
-                etiquetaCalle = `${road}${house ? " " + house : ""}${barrio ? " (" + barrio + ")" : ""}`;
-              }
-            }
-          } catch (e) {}
-
-          perfilUsuario.tipoUbicacion = "gps";
-          perfilUsuario.lat = lat;
-          perfilUsuario.lng = lng;
-          perfilUsuario.lugarActual = etiquetaCalle;
-          guardarPerfilLocal(perfilUsuario);
-          actualizarMiMarcadorEnMapa();
-          map.setView([lat, lng], 16, { animate: true });
-          if (miMarcadorPropio) miMarcadorPropio.openPopup();
-
-          renderDrawer("perfil");
-          const fb2 = document.getElementById("perfil-loc-feedback");
-          if (fb2) {
-            fb2.innerHTML = `<div class="success-toast">GPS activo: ${escaparHtml(etiquetaCalle)}</div>`;
-          }
-        },
-        (err) => {
-          if (fb) {
-            fb.innerHTML = `<div class="alert-box">No se pudo acceder al GPS (${escaparHtml(err.message)}). Revisá los permisos de ubicación del navegador.</div>`;
-          }
-        },
-        { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
-      );
-    }
-
-    async function buscarDomicilioManual() {
-      const input = document.getElementById("perfil-domicilio-input");
-      const fb = document.getElementById("perfil-loc-feedback");
-      const consulta = input ? input.value.trim() : "";
-
-      if (!consulta) {
-        if (fb) fb.innerHTML = `<div class="alert-box">Escribí una calle y altura (ej. Av. Santa Fe 1860).</div>`;
-        return;
-      }
-
-      if (fb) {
-        fb.innerHTML = `<div style="margin-top:6px;color:#374151;font-size:12px;">Buscando dirección en CABA...</div>`;
-      }
-
-      try {
-        const q = encodeURIComponent(`${consulta}, Ciudad Autónoma de Buenos Aires, Argentina`);
-        const resp = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=${q}`);
-        const resultados = resp.ok ? await resp.json() : [];
-
-        if (!resultados || !resultados.length) {
-          if (fb) {
-            fb.innerHTML = `<div class="alert-box">No encontramos "${escaparHtml(consulta)}" en CABA. Probá poniendo calle y número exacto.</div>`;
-          }
-          return;
-        }
-
-        const lat = Number(parseFloat(resultados[0].lat).toFixed(6));
-        const lng = Number(parseFloat(resultados[0].lon).toFixed(6));
-
-        perfilUsuario.tipoUbicacion = "manual";
-        perfilUsuario.domicilioManual = consulta;
-        perfilUsuario.lat = lat;
-        perfilUsuario.lng = lng;
-        perfilUsuario.lugarActual = `${consulta}, CABA`;
-        guardarPerfilLocal(perfilUsuario);
-        actualizarMiMarcadorEnMapa();
-        map.setView([lat, lng], 16, { animate: true });
-        if (miMarcadorPropio) miMarcadorPropio.openPopup();
-
-        renderDrawer("perfil");
-        const fb2 = document.getElementById("perfil-loc-feedback");
-        if (fb2) {
-          fb2.innerHTML = `<div class="success-toast">Dirección ubicada en el mapa: ${escaparHtml(perfilUsuario.lugarActual)}</div>`;
-        }
-      } catch (e) {
-        if (fb) {
-          fb.innerHTML = `<div class="alert-box">Error al consultar el domicilio. Intentá nuevamente.</div>`;
-        }
-      }
-    }
-
     function aplicarResultadoQr(textoQr) {
       const raw = String(textoQr || "").trim();
-      const fb = document.getElementById("perfil-loc-feedback");
       if (!raw) return;
-
-      detenerScannerQr();
 
       try {
         if (/^https?:\/\//i.test(raw)) {
@@ -1307,9 +1188,6 @@
             if (typeof perfilUsuario.lat === "number" && typeof perfilUsuario.lng === "number") {
               map.setView([perfilUsuario.lat, perfilUsuario.lng], 16, { animate: true });
             }
-            renderDrawer("perfil");
-            const fb2 = document.getElementById("perfil-loc-feedback");
-            if (fb2) fb2.innerHTML = `<div class="success-toast">QR detectado: ${escaparHtml(perfilUsuario.lugarActual)}</div>`;
             return;
           }
 
@@ -1321,9 +1199,6 @@
             guardarPerfilLocal(perfilUsuario);
             actualizarMiMarcadorEnMapa();
             map.setView([qrLat, qrLng], 16, { animate: true });
-            renderDrawer("perfil");
-            const fb2 = document.getElementById("perfil-loc-feedback");
-            if (fb2) fb2.innerHTML = `<div class="success-toast">Ubicación QR cargada: ${escaparHtml(perfilUsuario.lugarActual)}</div>`;
             return;
           }
         }
@@ -1340,65 +1215,21 @@
         guardarPerfilLocal(perfilUsuario);
         actualizarMiMarcadorEnMapa();
         enfocarLugar(localDirecto.nombre);
-        renderDrawer("perfil");
-        const fb2 = document.getElementById("perfil-loc-feedback");
-        if (fb2) fb2.innerHTML = `<div class="success-toast">QR reconocido: ${escaparHtml(localDirecto.nombre)}</div>`;
       } else {
         perfilUsuario.tipoUbicacion = "qr";
         perfilUsuario.lugarActual = raw;
         guardarPerfilLocal(perfilUsuario);
-        renderDrawer("perfil");
-        const fb2 = document.getElementById("perfil-loc-feedback");
-        if (fb2) fb2.innerHTML = `<div class="success-toast">QR leído: ${escaparHtml(raw)}</div>`;
       }
-    }
-
-    function iniciarLectorQr() {
-      const container = document.getElementById("qr-reader-box");
-      const fb = document.getElementById("perfil-loc-feedback");
-      if (!container) return;
-
-      if (typeof Html5Qrcode === "undefined") {
-        if (fb) fb.innerHTML = `<div class="alert-box">No se cargó el lector de cámara QR. Verificá tu conexión.</div>`;
-        return;
-      }
-
-      detenerScannerQr();
-      qrScannerInstance = new Html5Qrcode("qr-reader-box");
-      qrScannerInstance
-        .start(
-          { facingMode: "environment" },
-          { fps: 10, qrbox: { width: 210, height: 210 } },
-          (decodedText) => {
-            aplicarResultadoQr(decodedText);
-          },
-          () => {}
-        )
-        .catch(() => {
-          if (fb) {
-            fb.innerHTML = `<div class="alert-box">No se pudo abrir la cámara. Revisá los permisos de cámara del navegador o pegá el código abajo.</div>`;
-          }
-        });
     }
 
     function guardarDesdeFormularioPerfil() {
       const nombreInput = document.getElementById("perfil-nombre");
       const buscandoInput = document.getElementById("perfil-buscando");
       const ofreciendoInput = document.getElementById("perfil-ofreciendo");
-      const lugarSelect = document.getElementById("perfil-lugar");
 
       perfilUsuario.nombreApellido = nombreInput ? nombreInput.value.trim() : "";
       perfilUsuario.buscando = buscandoInput ? buscandoInput.value.trim() : "";
       perfilUsuario.ofreciendo = ofreciendoInput ? ofreciendoInput.value.trim() : "";
-
-      if (modoUbicacionPerfil === "espacio" && lugarSelect) {
-        const elegido = lugarSelect.value;
-        perfilUsuario.tipoUbicacion = "espacio";
-        perfilUsuario.lugarActual = elegido;
-        const obj = lugaresCargados.find((l) => l.nombre === elegido);
-        perfilUsuario.lat = obj ? obj.lat : null;
-        perfilUsuario.lng = obj ? obj.lng : null;
-      }
 
       guardarPerfilLocal(perfilUsuario);
       renderizarMarcadoresEnMapa();
@@ -1450,68 +1281,6 @@
           if (inp) inp.focus();
         }, 20);
       } else if (tab === "perfil") {
-        const opcionesLugares = activos
-          .map(
-            (l) =>
-              `<option value="${escaparHtml(l.nombre)}" ${
-                perfilUsuario.lugarActual === l.nombre ? "selected" : ""
-              }>${escaparHtml(l.nombre)}</option>`
-          )
-          .join("");
-
-        let bloqueUbicacionHtml = "";
-        if (modoUbicacionPerfil === "espacio") {
-          bloqueUbicacionHtml = `
-            <select id="perfil-lugar" class="drawer-select" style="margin-top:6px;">
-              <option value="">-- Elegí un café o coworking activo --</option>
-              ${opcionesLugares}
-            </select>
-          `;
-        } else if (modoUbicacionPerfil === "gps") {
-          bloqueUbicacionHtml = `
-            <button type="button" class="btn-blue" onclick="activarGpsUsuario()">
-              Activar GPS y ubicarme en el mapa
-            </button>
-          `;
-        } else if (modoUbicacionPerfil === "manual") {
-          bloqueUbicacionHtml = `
-            <div class="inline-input-row" style="margin-top:6px;">
-              <input
-                id="perfil-domicilio-input"
-                type="text"
-                class="drawer-input"
-                placeholder="Calle y altura (ej. Av. Santa Fe 1860)"
-                value="${escaparHtml(perfilUsuario.domicilioManual)}"
-              />
-              <button type="button" class="btn-blue" onclick="buscarDomicilioManual()">Ubicar</button>
-            </div>
-          `;
-        } else if (modoUbicacionPerfil === "qr") {
-          bloqueUbicacionHtml = `
-            <div id="qr-reader-box"></div>
-            <div class="inline-input-row" style="margin-top:6px;">
-              <input
-                id="perfil-qr-manual-input"
-                type="text"
-                class="drawer-input"
-                placeholder="O pegá aquí el enlace / texto del QR"
-              />
-              <button type="button" class="btn-blue" onclick="aplicarResultadoQr(document.getElementById('perfil-qr-manual-input').value)">Cargar</button>
-            </div>
-          `;
-        }
-
-        const resumenUbicacion = perfilUsuario.lugarActual
-          ? `<div class="loc-summary-box">
-              <strong>Ubicación actual:</strong> ${escaparHtml(perfilUsuario.lugarActual)}
-              ${
-                typeof perfilUsuario.lat === "number" && typeof perfilUsuario.lng === "number"
-                  ? `<br/><small>Coords: ${perfilUsuario.lat}, ${perfilUsuario.lng}</small>`
-                  : ""
-              }
-            </div>`
-          : "";
-
         drawerEl.innerHTML = `
           <div class="drawer-header">
             <span>Mi Perfil</span>
@@ -1541,20 +1310,8 @@
             placeholder="Ej. Diseño UX, programación, contactos..."
           >${escaparHtml(perfilUsuario.ofreciendo)}</textarea>
 
-          <label class="field-label">¿Cómo querés ubicarte?</label>
-          <div class="loc-mode-tabs">
-            <button type="button" class="loc-mode-btn ${modoUbicacionPerfil === "espacio" ? "active" : ""}" onclick="cambiarModoUbicacionPerfil('espacio')">Local</button>
-            <button type="button" class="loc-mode-btn ${modoUbicacionPerfil === "gps" ? "active" : ""}" onclick="cambiarModoUbicacionPerfil('gps')">GPS</button>
-            <button type="button" class="loc-mode-btn ${modoUbicacionPerfil === "manual" ? "active" : ""}" onclick="cambiarModoUbicacionPerfil('manual')">Calle</button>
-            <button type="button" class="loc-mode-btn ${modoUbicacionPerfil === "qr" ? "active" : ""}" onclick="cambiarModoUbicacionPerfil('qr')">QR</button>
-          </div>
-
-          ${bloqueUbicacionHtml}
-          <div id="perfil-loc-feedback"></div>
-          ${resumenUbicacion}
-
           <button type="button" class="btn-primary" onclick="guardarDesdeFormularioPerfil()">Guardar perfil</button>
-          <button type="button" class="btn-dark" onclick="guardarDesdeFormularioPerfil(); toggleTab('matching')">Publicar "Estoy aquí" en Matching</button>
+          <button type="button" class="btn-dark" onclick="guardarDesdeFormularioPerfil(); toggleTab('matching')">Ir a Matching ("Estoy aquí")</button>
           <div id="perfil-feedback"></div>
         `;
       } else if (tab === "matching") {
@@ -1635,9 +1392,9 @@
             }
           </div>
 
-          <label class="field-label" for="matching-lugar-select">Tu ubicación o espacio activo</label>
+          <label class="field-label" for="matching-lugar-select">Tu espacio activo</label>
           <select id="matching-lugar-select" class="drawer-select" onchange="cambiarLugarMatching(this.value)">
-            <option value="">-- Elegí un espacio o usá GPS/Calle/QR en Perfil --</option>
+            <option value="">-- Elegí un café o coworking activo --</option>
             ${opcionesActivos}
           </select>
 
@@ -1703,9 +1460,6 @@
       });
       drawerEl.classList.add("open");
       renderDrawer(tab);
-      if (tab === "perfil" && modoUbicacionPerfil === "qr") {
-        setTimeout(iniciarLectorQr, 80);
-      }
     }
 
     function procesarParametrosQrUrl() {
