@@ -23,7 +23,7 @@
     body { font-family: Arial, sans-serif; color: #111827; }
     #map { width: 100vw; height: 100vh; }
 
-    /* Menú superior izquierdo: logo + estado + menú volante */
+    /* Menú superior izquierdo: logo transparente + estado + menú volante */
     .top-stack {
       position: fixed;
       top: 12px;
@@ -36,10 +36,10 @@
     }
 
     .brand-header {
-      background: #ffffff;
-      padding: 7px 12px;
-      border-radius: 10px;
-      box-shadow: 0 3px 12px rgba(0, 0, 0, 0.16);
+      background: transparent;
+      padding: 0;
+      border-radius: 0;
+      box-shadow: none;
       display: inline-flex;
       align-items: center;
       width: fit-content;
@@ -47,11 +47,35 @@
     }
 
     .brand-header img {
-      height: 36px;
+      height: 42px;
       width: auto;
       max-width: 210px;
       object-fit: contain;
       display: block;
+      background: transparent;
+      filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.28));
+    }
+
+    /* Logo inferior derecho (adaptado a celular y escritorio) */
+    .footer-brand {
+      position: fixed;
+      bottom: 26px;
+      right: 10px;
+      z-index: 950;
+      pointer-events: none;
+      display: flex;
+      align-items: flex-end;
+      justify-content: flex-end;
+    }
+
+    .footer-brand img {
+      height: 44px;
+      width: auto;
+      max-width: 135px;
+      object-fit: contain;
+      display: block;
+      background: transparent;
+      filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.25));
     }
 
     .topbar {
@@ -548,6 +572,42 @@
     .popup-checkin-btn:hover {
       background: #15803d;
     }
+
+    /* Ajustes responsive para celular */
+    @media (max-width: 600px) {
+      .brand-header img {
+        height: 36px;
+        max-width: 175px;
+      }
+      .topbar {
+        padding: 6px 10px;
+        gap: 10px;
+        font-size: 12px;
+      }
+      .menu-btn {
+        padding: 6px 9px;
+        font-size: 11px;
+        gap: 4px;
+      }
+      .menu-btn img {
+        width: 15px;
+        height: 15px;
+      }
+      #debug {
+        bottom: 44px;
+        left: 10px;
+        font-size: 11px;
+        padding: 5px 8px;
+      }
+      .footer-brand {
+        bottom: 22px;
+        right: 8px;
+      }
+      .footer-brand img {
+        height: 36px;
+        max-width: 105px;
+      }
+    }
   </style>
 </head>
 <body>
@@ -582,6 +642,14 @@
     </div>
 
     <div id="menu-drawer" class="menu-drawer" aria-live="polite"></div>
+  </div>
+
+  <div class="footer-brand" aria-hidden="true">
+    <img
+      src="imagenes/logosoldati.png"
+      alt="by SOLDATI CONECTA"
+      onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='logosoldati.png';}else{this.style.display='none';}"
+    />
   </div>
 
   <div id="debug">Cargando datos...</div>
