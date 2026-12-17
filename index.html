@@ -870,7 +870,10 @@
       lugaresCargados.forEach((lugar) => {
         const marker = crearMarcador(lugar);
         marker.bindPopup(construirPopupHtml(lugar));
-        marcadoresPorNombre[lugar.nombre] = { marker, lat: lugar.lat, lng: lugar.lng };
+        marcadoresPorNombre[lugar.id] = { marker, lat: lugar.lat, lng: lugar.lng, nombre: lugar.nombre };
+        if (!marcadoresPorNombre[lugar.nombre]) {
+          marcadoresPorNombre[lugar.nombre] = { marker, lat: lugar.lat, lng: lugar.lng, nombre: lugar.nombre };
+        }
         bounds.push([lugar.lat, lugar.lng]);
       });
 
@@ -1101,15 +1104,24 @@
       document.querySelectorAll(".menu-btn").forEach((btn) => btn.classList.remove("active"));
     }
 
-    function enfocarLugar(nombre) {
-      const item = marcadoresPorNombre[nombre];
-      if (item) {
-        map.setView([item.lat, item.lng], 16, { animate: true });
-        item.marker.openPopup();
+    function enfocarLugar(identificador) {
+      if (!identificador) return;
+      const itemPorId = marcadoresPorNombre[identificador];
+      if (itemPorId) {
+        map.setView([itemPorId.lat, itemPorId.lng], 16, { animate: true });
+        itemPorId.marker.openPopup();
+        return;
+      }
+      const itemPorNombre = Object.values(marcadoresPorNombre).find(
+        (entry) => entry && entry.nombre && entry.nombre.trim().toLowerCase() === String(identificador).trim().toLowerCase()
+      );
+      if (itemPorNombre) {
+        map.setView([itemPorNombre.lat, itemPorNombre.lng], 16, { animate: true });
+        itemPorNombre.marker.openPopup();
         return;
       }
       const checkinCalle = checkinsActivos.find(
-        (c) => c.lugar.trim().toLowerCase() === nombre.trim().toLowerCase() && typeof c.lat === "number" && typeof c.lng === "number"
+        (c) => c.lugar.trim().toLowerCase() === String(identificador).trim().toLowerCase() && typeof c.lat === "number" && typeof c.lng === "number"
       );
       if (checkinCalle) {
         map.setView([checkinCalle.lat, checkinCalle.lng], 16, { animate: true });
@@ -1272,6 +1284,12 @@
           perfilUsuario.lugarActual &&
           !activos.some((l) => l.nombre === perfilUsuario.lugarActual);
 
+        const conteoPorNombre = activos.reduce((acc, l) => {
+          const k = l.nombre.trim().toLowerCase();
+          acc[k] = (acc[k] || 0) + 1;
+          return acc;
+        }, {});
+
         const opcionesActivos = `
           ${
             esUbicacionEnCalle
@@ -1281,9 +1299,15 @@
           ${activos
             .map((l) => {
               const cant = personasEnLugar(l.nombre).length;
+              const repetido = (conteoPorNombre[l.nombre.trim().toLowerCase()] || 0) > 1;
+              const detalleSede = repetido && l.direccion
+                ? ` — ${l.direccion}`
+                : repetido && l.comuna
+                ? ` — Comuna ${l.comuna}`
+                : "";
               return `<option value="${escaparHtml(l.nombre)}" ${
                 perfilUsuario.lugarActual === l.nombre ? "selected" : ""
-              }>${escaparHtml(l.nombre)}${cant > 0 ? ` (${cant} aquí)` : ""}</option>`;
+              }>${escaparHtml(l.nombre)}${escaparHtml(detalleSede)}${cant > 0 ? ` (${cant} aquí)` : ""}</option>`;
             })
             .join("")}
         `;
@@ -1397,7 +1421,7 @@
         .slice(0, 12)
         .map(
           (l) => `
-        <div class="drawer-result-item" onclick="enfocarLugar('${l.nombre.replace(/'/g, "\'")}')">
+        <div class="drawer-result-item" onclick="enfocarLugar('${(l.id || l.nombre).replace(/'/g, "\'")}')">
           <div>
             <strong>${escaparHtml(l.nombre)}</strong><br/>
             <small style="color:#6b7280;">${escaparHtml(l.direccion || (l.comuna ? "Comuna " + l.comuna : "CABA"))}</small>
@@ -1455,7 +1479,8 @@
           const activo = estado.toLowerCase().includes("activ");
           const imgUrl = obtenerUrlImagen(row, nombre);
 
-          lugaresCargados.push({ nombre, estado, comuna, direccion, lat, lng, activo, imgUrl });
+          const idUnico = `${nombre}__${lat}__${lng}`;
+          lugaresCargados.push({ id: idUnico, nombre, estado, comuna, direccion, lat, lng, activo, imgUrl });
         });
 
         debugEl.textContent = `Filas leídas: ${results.data.length} | Marcadores en mapa: ${lugaresCargados.length}`;
