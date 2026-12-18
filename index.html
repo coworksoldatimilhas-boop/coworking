@@ -156,17 +156,19 @@
       background: #ffffff;
       border-radius: 10px;
       box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
-      padding: 13px;
       width: 350px;
       max-width: calc(100vw - 66px);
       max-height: 72vh;
-      overflow-y: auto;
+      overflow: hidden;
+      flex-direction: column;
       font-size: 13px;
     }
 
     .menu-drawer.open {
-      display: block;
+      display: flex;
     }
+    #menu-drawer-body { flex: 1; min-height: 0; overflow-y: auto; padding: 13px; }
+    .sheet-grip { display: none; }
 
     .drawer-header {
       display: flex;
@@ -575,6 +577,46 @@
 
     @media (prefers-reduced-motion: reduce) { .user-loc-dot { animation: none; } }
 
+    .menu-btn { min-height: 40px; }
+    .cerca-pasos { margin: 6px 0 10px 18px; font-size: 12px; color: #4b5563; line-height: 1.5; }
+    .filtros-chips { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 8px; margin-top: 4px; scrollbar-width: none; }
+    .filtros-chips::-webkit-scrollbar { display: none; }
+    .fchip {
+      flex-shrink: 0; min-height: 36px; padding: 6px 12px; border-radius: 999px;
+      border: 1px solid #d1d5db; background: #ffffff; color: #374151;
+      font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .fchip[aria-pressed="true"] { background: #16a34a; border-color: #16a34a; color: #ffffff; }
+    .ficha-volver { border: none; background: none; color: #2563eb; font-weight: 700; font-size: 13px; min-height: 36px; padding: 0; cursor: pointer; }
+    .ficha-foto { width: 100%; height: 130px; object-fit: cover; border-radius: 10px; margin: 2px 0 8px; background: #f3f4f6; }
+    .ficha-fila { margin-top: 8px; font-size: 13px; line-height: 1.4; color: #374151; }
+    .ficha-fila small { display: block; color: #6b7280; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; }
+    .ficha-acciones { display: flex; gap: 8px; margin-top: 12px; }
+    .ficha-acciones > * {
+      flex: 1; min-height: 44px; display: inline-flex; align-items: center; justify-content: center;
+      border: none; border-radius: 9px; font-size: 13px; font-weight: 700; text-decoration: none; cursor: pointer; color: #ffffff;
+    }
+    .ficha-btn-go { background: #2563eb; }
+    .ficha-btn-aqui { background: #16a34a; }
+    .ficha-persona { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 7px 9px; margin-top: 6px; font-size: 12px; line-height: 1.4; }
+
+    /* Panel inferior arrastrable en celular */
+    @media (max-width: 600px) {
+      .menu-drawer {
+        position: fixed; left: 0; right: 0; bottom: 0; width: auto; max-width: none;
+        height: var(--sheet-h, 46vh); max-height: none; z-index: 1200;
+        border-radius: 16px 16px 0 0; box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.25);
+        transition: height 0.2s ease;
+      }
+      .menu-drawer.arrastrando { transition: none; }
+      .sheet-grip { display: block; flex-shrink: 0; height: 28px; position: relative; cursor: grab; touch-action: none; }
+      .sheet-grip::before {
+        content: ""; position: absolute; left: 50%; top: 10px; width: 44px; height: 5px;
+        margin-left: -22px; border-radius: 3px; background: #d1d5db;
+      }
+      #menu-drawer-body { padding-top: 2px; padding-bottom: 24px; }
+    }
+
     /* Ajustes responsive para celular */
     @media (max-width: 600px) {
       .brand-header img {
@@ -630,23 +672,22 @@
 
     <div class="floating-menu" role="navigation" aria-label="Menú principal">
       <button type="button" class="menu-btn menu-btn-cerca" data-tab="cerca" onclick="toggleTab('cerca')">
-        <span>📍 cerca de mí</span>
-      </button>
-      <button type="button" class="menu-btn" data-tab="buscar" onclick="toggleTab('buscar')">
-        <img src="imagenes/buscar.png" alt="" onerror="this.style.display='none'" />
-        <span>buscar</span>
+        <span>📍 Cerca de mí</span>
       </button>
       <button type="button" class="menu-btn" data-tab="matching" onclick="toggleTab('matching')">
         <img src="imagenes/matching.png" alt="" onerror="this.style.display='none'" />
-        <span>matching</span>
+        <span>Quién está aquí</span>
       </button>
       <button type="button" class="menu-btn" data-tab="perfil" onclick="toggleTab('perfil')">
         <img src="imagenes/perfil.png" alt="" onerror="this.style.display='none'" />
-        <span>perfil</span>
+        <span>Mi perfil</span>
       </button>
     </div>
 
-    <div id="menu-drawer" class="menu-drawer" aria-live="polite"></div>
+    <div id="menu-drawer" class="menu-drawer">
+      <div id="sheet-grip" class="sheet-grip" role="separator" aria-label="Arrastrá para subir o bajar el panel"></div>
+      <div id="menu-drawer-body" aria-live="polite"></div>
+    </div>
   </div>
 
   <div class="footer-brand" aria-hidden="true">
@@ -685,7 +726,8 @@
     const IMAGENES_POR_NOMBRE = {};
 
     const debugEl = document.getElementById("debug");
-    const drawerEl = document.getElementById("menu-drawer");
+    const sheetEl = document.getElementById("menu-drawer");
+    const drawerEl = document.getElementById("menu-drawer-body");
 
     // Centro inicial en CABA
     const map = L.map("map").setView([-34.6037, -58.3816], 13);
@@ -1118,9 +1160,9 @@
           renderizarMarcadoresEnMapa();
           if (activeTab === "matching") {
             renderDrawer("matching");
-          } else if (activeTab === "cerca" && ubicacionEstado === "ok") {
+          } else if (activeTab === "cerca") {
             const st = drawerEl.scrollTop;
-            renderCerca();
+            if (fichaId) renderFicha(); else renderListaCerca();
             drawerEl.scrollTop = st;
           }
         },
@@ -1138,7 +1180,7 @@
 
       if (!lugarDestino) {
         const fb = document.getElementById("matching-feedback");
-        if (fb) fb.innerHTML = `<div class="alert-box">Elegí primero un café o coworking activo en Matching o tocá un pin en el mapa.</div>`;
+        if (fb) fb.innerHTML = `<div class="alert-box">Elegí primero un café o coworking activo en "Cerca de mí" o tocá un pin en el mapa.</div>`;
         return;
       }
 
@@ -1210,7 +1252,7 @@
         document.querySelectorAll(".menu-btn").forEach((btn) => {
           btn.classList.toggle("active", btn.dataset.tab === "matching");
         });
-        drawerEl.classList.add("open");
+        sheetEl.classList.add("open");
       }
       renderDrawer("matching");
 
@@ -1262,7 +1304,8 @@
     function cerrarDrawer() {
       detenerScannerQr();
       activeTab = null;
-      drawerEl.classList.remove("open");
+      fichaId = null;
+      sheetEl.classList.remove("open");
       drawerEl.innerHTML = "";
       document.querySelectorAll(".menu-btn").forEach((btn) => btn.classList.remove("active"));
     }
@@ -1390,9 +1433,10 @@
     let ubicacionUsuario = null; // { lat, lng, precision, origen: "gps" | "mapa" } (solo en memoria)
     let ubicacionEstado = "inicial"; // inicial | buscando | error | ok
     let ubicacionMensaje = "";
-    let filtroSoloActivos = true;
-    let filtroConGente = false;
-    let filtroSinCerrados = false;
+    const filtrosCerca = { abierto: false, wifi: false, enchufes: false, silencio: false, gente: false, precioMax: 0 };
+    const PRECIOS_MAX = [0, 3000, 5000, 8000];
+    let cercaBusqueda = "";
+    let fichaId = null;
     let cercaVerTodos = false;
     let marcadorUbicacion = null;
     let circuloPrecision = null;
@@ -1511,20 +1555,39 @@
       return parseado ? false : null;
     }
 
-    // Lista ordenada por cercanía; los que sabemos que están cerrados van al final
+    function normalizarTxt(t) {
+      return String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    }
+    function precioNumerico(v) {
+      const m = String(v || "").replace(/\./g, "").replace(",", ".").match(/\d+(\.\d+)?/);
+      return m ? parseFloat(m[0]) : NaN;
+    }
+
+    // Espacios activos, filtrados y ordenados por cercanía (o por nombre si aún no hay ubicación)
     function lugaresCercanosOrdenados() {
-      if (!ubicacionUsuario) return [];
       const ahora = ahoraBuenosAires();
-      let lista = lugaresCargados.map((l) => ({
-        l,
-        dist: distanciaMetros(ubicacionUsuario.lat, ubicacionUsuario.lng, l.lat, l.lng),
-        abierto: estaAbiertoAhora(l.horario, ahora),
-        gente: personasEnLugar(l.nombre).length,
-      }));
-      if (filtroSoloActivos) lista = lista.filter((x) => x.l.activo);
-      if (filtroConGente) lista = lista.filter((x) => x.gente > 0);
-      if (filtroSinCerrados) lista = lista.filter((x) => x.abierto !== false);
-      lista.sort((a, b) => (a.abierto === false) - (b.abierto === false) || a.dist - b.dist);
+      const q = normalizarTxt(cercaBusqueda).trim();
+      const f = filtrosCerca;
+      let lista = lugaresCargados
+        .filter((l) => l.activo)
+        .map((l) => ({
+          l,
+          dist: ubicacionUsuario ? distanciaMetros(ubicacionUsuario.lat, ubicacionUsuario.lng, l.lat, l.lng) : null,
+          abierto: estaAbiertoAhora(l.horario, ahora),
+          gente: personasEnLugar(l.nombre).length,
+        }));
+      if (q) lista = lista.filter((x) => normalizarTxt(`${x.l.nombre} ${x.l.direccion} ${x.l.comuna}`).includes(q));
+      if (f.abierto) lista = lista.filter((x) => x.abierto === true);
+      if (f.wifi) lista = lista.filter((x) => esSi(x.l.wifi));
+      if (f.enchufes) lista = lista.filter((x) => esSi(x.l.enchufes));
+      if (f.silencio) lista = lista.filter((x) => /silenc|tranquil/.test(normalizarTxt(x.l.ruido)));
+      if (f.gente) lista = lista.filter((x) => x.gente > 0);
+      if (f.precioMax) lista = lista.filter((x) => precioNumerico(x.l.precio) <= f.precioMax);
+      lista.sort(
+        (a, b) =>
+          (a.abierto === false) - (b.abierto === false) ||
+          (a.dist === null ? a.l.nombre.localeCompare(b.l.nombre) : a.dist - b.dist)
+      );
       return lista;
     }
 
@@ -1577,7 +1640,7 @@
       const top = lugaresCercanosOrdenados().slice(0, 3);
       const puntos = [[lat, lng], ...top.map((x) => [x.l.lat, x.l.lng])];
       if (puntos.length > 1) {
-        map.fitBounds(puntos, { padding: [60, 60], maxZoom: 16 });
+        map.fitBounds(puntos, { paddingTopLeft: [40, 120], paddingBottomRight: [40, alturaSheetMovil() + 20], maxZoom: 16 });
       } else {
         map.setView([lat, lng], 16);
       }
@@ -1617,8 +1680,8 @@
       map.getContainer().style.cursor = "crosshair";
       manejadorClickMapa = (e) => {
         finalizarElegirEnMapa();
-        establecerUbicacion(e.latlng.lat, e.latlng.lng, 0, "mapa");
         toggleTab("cerca");
+        establecerUbicacion(e.latlng.lat, e.latlng.lng, 0, "mapa");
       };
       map.on("click", manejadorClickMapa);
     }
@@ -1637,110 +1700,224 @@
       toggleTab("cerca");
     }
 
-    function setFiltroCerca(nombre, valor) {
-      if (nombre === "activos") filtroSoloActivos = !!valor;
-      if (nombre === "gente") filtroConGente = !!valor;
-      if (nombre === "abiertos") filtroSinCerrados = !!valor;
+    function alturaSheetMovil() {
+      return window.matchMedia("(max-width: 600px)").matches && sheetEl.classList.contains("open")
+        ? sheetEl.getBoundingClientRect().height
+        : 0;
+    }
+
+    // Centra el mapa en un punto dejando el lugar visible por encima del panel inferior
+    function centrarConSheet(lat, lng) {
+      const z = Math.max(map.getZoom(), 16);
+      const desplazo = Math.max(alturaSheetMovil() / 2 - 40, 0);
+      const punto = map.project([lat, lng], z).add([0, desplazo]);
+      map.flyTo(map.unproject(punto, z), z, { duration: 0.6 });
+    }
+
+    function alternarFiltro(nombre) {
+      if (nombre === "precio") {
+        const i = PRECIOS_MAX.indexOf(filtrosCerca.precioMax);
+        filtrosCerca.precioMax = PRECIOS_MAX[(i + 1) % PRECIOS_MAX.length];
+      } else {
+        filtrosCerca[nombre] = !filtrosCerca[nombre];
+      }
       cercaVerTodos = false;
       renderCerca();
     }
 
+    function buscarEnCerca(valor) {
+      cercaBusqueda = valor;
+      cercaVerTodos = false;
+      renderListaCerca();
+    }
+
     function verMasCerca() {
       cercaVerTodos = true;
+      renderListaCerca();
+    }
+
+    function abrirFicha(id) {
+      const l = lugaresCargados.find((x) => x.id === id);
+      if (!l) return;
+      fichaId = id;
+      renderCerca();
+      drawerEl.scrollTop = 0;
+      centrarConSheet(l.lat, l.lng);
+    }
+
+    function cerrarFicha() {
+      fichaId = null;
       renderCerca();
     }
 
+    function chipsDeLugar(l) {
+      return [
+        l.tipo ? `<span class="chip">${escaparHtml(l.tipo)}</span>` : "",
+        l.precio ? `<span class="chip">${escaparHtml(formatearPrecio(l.precio))}</span>` : "",
+        esSi(l.wifi) ? `<span class="chip">Wifi</span>` : "",
+        esSi(l.enchufes) ? `<span class="chip">Enchufes</span>` : "",
+        l.ruido ? `<span class="chip">${escaparHtml(l.ruido)}</span>` : "",
+      ].join("");
+    }
+
+    function pillsDeLugar(abierto, gente, masCercano) {
+      return [
+        masCercano ? `<span class="status-pill ok">Más cercano</span>` : "",
+        abierto === true ? `<span class="status-pill ok">Abierto ahora</span>` : "",
+        abierto === false ? `<span class="status-pill off">Cerrado ahora</span>` : "",
+        gente > 0 ? `<span class="status-pill people">${gente} aquí</span>` : "",
+      ].join("");
+    }
+
+    function renderListaCerca() {
+      const cont = document.getElementById("cerca-lista");
+      if (!cont) return;
+      const conUbicacion = ubicacionEstado === "ok";
+      const hayBusqueda = cercaBusqueda.trim() !== "";
+      if (!conUbicacion && !hayBusqueda) { cont.innerHTML = ""; return; }
+      if (!lugaresCargados.length) { cont.innerHTML = `<p class="cerca-intro">Cargando espacios…</p>`; return; }
+
+      const lista = lugaresCercanosOrdenados();
+      const visibles = cercaVerTodos || hayBusqueda ? lista : lista.slice(0, CERCA_CANTIDAD_INICIAL);
+      const lejos = conUbicacion && lista.length && lista[0].dist > 30000
+        ? `<div class="alert-box">Parece que estás lejos de los espacios cargados (${formatearDistancia(lista[0].dist)} al más cercano).</div>`
+        : "";
+
+      const items = visibles.map((x, i) => {
+        const l = x.l;
+        const top = conUbicacion && i === 0 && x.abierto !== false;
+        const min = x.dist === null ? 0 : minutosCaminando(x.dist);
+        const dist = x.dist === null ? "" : `${min <= 60 ? `🚶 ${min} min · ` : ""}<b>${formatearDistancia(x.dist)}</b>`;
+        const lugarTxt = l.direccion || (l.comuna ? "Comuna " + l.comuna : "");
+        const meta = [dist, escaparHtml(lugarTxt)].filter(Boolean).join(" · ");
+        const chips = chipsDeLugar(l);
+        return `
+          <div class="cerca-item ${top ? "top" : ""}">
+            <div class="cerca-main" role="button" tabindex="0" data-ficha="${escaparHtml(l.id)}"
+              onclick="abrirFicha(this.dataset.ficha)" onkeydown="if(event.key==='Enter')abrirFicha(this.dataset.ficha)">
+              <div class="cerca-title"><strong>${escaparHtml(l.nombre)}</strong>${pillsDeLugar(x.abierto, x.gente, top)}</div>
+              <div class="cerca-meta">${meta}</div>
+              ${chips ? `<div class="cerca-chips">${chips}</div>` : ""}
+            </div>
+            <a class="cerca-go" href="${urlComoLlegar(l)}" target="_blank" rel="noopener noreferrer" aria-label="Cómo llegar a ${escaparHtml(l.nombre)}">Cómo<br/>llegar</a>
+          </div>`;
+      }).join("");
+
+      const conteo = !lista.length ? "" : visibles.length < lista.length
+        ? `Mostrando ${visibles.length} de ${lista.length}`
+        : `${lista.length} ${lista.length === 1 ? "espacio" : "espacios"}`;
+
+      cont.innerHTML = `
+        ${lejos}
+        <div class="cerca-conteo">${conteo}</div>
+        ${items || `<p class="cerca-intro" style="margin-top:8px;">${hayBusqueda ? "No encontramos ese espacio." : "No hay espacios con estos filtros. Probá sacar alguno."}</p>`}
+        ${visibles.length < lista.length ? `<button type="button" class="btn-secondary" onclick="verMasCerca()">Ver los ${lista.length - visibles.length} restantes</button>` : ""}`;
+    }
+
+    function renderFicha() {
+      const l = lugaresCargados.find((x) => x.id === fichaId);
+      if (!l) { fichaId = null; renderCerca(); return; }
+      const abierto = estaAbiertoAhora(l.horario);
+      const personas = personasEnLugar(l.nombre);
+      let meta = escaparHtml(l.direccion || (l.comuna ? "Comuna " + l.comuna : ""));
+      if (ubicacionUsuario) {
+        const d = distanciaMetros(ubicacionUsuario.lat, ubicacionUsuario.lng, l.lat, l.lng);
+        const min = minutosCaminando(d);
+        meta = [`${min <= 60 ? `🚶 ${min} min · ` : ""}<b>${formatearDistancia(d)}</b>`, meta].filter(Boolean).join(" · ");
+      }
+      const chips = chipsDeLugar(l);
+      const gente = personas.length
+        ? personas.map((p) => `
+            <div class="ficha-persona"><strong>${escaparHtml(p.nombre)}</strong>
+              ${p.busco ? `<div>Busca: ${escaparHtml(p.busco)}</div>` : ""}
+              ${p.ofrecco ? `<div>Ofrece: ${escaparHtml(p.ofrecco)}</div>` : ""}
+            </div>`).join("")
+        : `<div class="ficha-fila">Todavía nadie marcó "Estoy aquí" en este lugar. ¡Podés ser la primera persona!</div>`;
+
+      drawerEl.innerHTML = `
+        <div class="drawer-header">
+          <button type="button" class="ficha-volver" onclick="cerrarFicha()">← Volver</button>
+          <button type="button" class="drawer-close" onclick="cerrarDrawer()" aria-label="Cerrar">&times;</button>
+        </div>
+        ${l.imgUrl ? `<img class="ficha-foto" src="${escaparHtml(l.imgUrl)}" alt="${escaparHtml(l.nombre)}" onerror="this.style.display='none'" />` : ""}
+        <div class="cerca-title"><strong style="font-size:16px;">${escaparHtml(l.nombre)}</strong></div>
+        <div class="cerca-chips" style="margin-top:4px;">${pillsDeLugar(abierto, personas.length, false)}</div>
+        <div class="cerca-meta" style="margin-top:4px;">${meta}</div>
+        ${chips ? `<div class="cerca-chips">${chips}</div>` : ""}
+        ${l.horario ? `<div class="ficha-fila"><small>Horario</small>${escaparHtml(l.horario)}</div>` : ""}
+        ${l.precio ? `<div class="ficha-fila"><small>Precio</small>${escaparHtml(formatearPrecio(l.precio))}</div>` : ""}
+        <div class="ficha-acciones">
+          <a class="ficha-btn-go" href="${urlComoLlegar(l)}" target="_blank" rel="noopener noreferrer">Cómo llegar</a>
+          <button type="button" class="ficha-btn-aqui" data-checkin="${escaparHtml(l.nombre)}" onclick="apretarEstoyAqui(this.dataset.checkin)">Estoy aquí</button>
+        </div>
+        <div id="matching-feedback"></div>
+        <div class="ficha-fila"><small>Quién está aquí (${personas.length})</small></div>
+        ${gente}`;
+    }
+
     function renderCerca() {
+      if (fichaId) { renderFicha(); return; }
       const cabecera = `
         <div class="drawer-header">
           <span>Cerca de mí</span>
           <button type="button" class="drawer-close" onclick="cerrarDrawer()" aria-label="Cerrar">&times;</button>
         </div>`;
+      const buscador = `<input id="cerca-buscar" type="search" class="drawer-input" autocomplete="off"
+          placeholder="Buscar por nombre, dirección o comuna" value="${escaparHtml(cercaBusqueda)}" oninput="buscarEnCerca(this.value)" />`;
 
       if (ubicacionEstado !== "ok") {
         const aviso =
           ubicacionEstado === "buscando"
             ? `<div class="alert-box" style="background:#dbeafe;color:#1e40af;">Buscando tu ubicación…</div>`
-            : ubicacionMensaje
-            ? `<div class="alert-box">${escaparHtml(ubicacionMensaje)}</div>`
-            : "";
+            : ubicacionMensaje ? `<div class="alert-box">${escaparHtml(ubicacionMensaje)}</div>` : "";
         drawerEl.innerHTML = `
           ${cabecera}
-          <p class="cerca-intro">¿Necesitás sentarte a trabajar una hora? Te mostramos los cafés y coworkings más cercanos, ordenados por distancia.</p>
+          <p class="cerca-intro">¿Necesitás sentarte a trabajar una hora? Encontrá el café o coworking más cercano.</p>
+          <ol class="cerca-pasos">
+            <li>Decinos dónde estás</li>
+            <li>Mirá qué hay cerca y si está abierto</li>
+            <li>Tocá "Estoy aquí" para conocer a otros emprendedores</li>
+          </ol>
           <button type="button" class="btn-primary" onclick="obtenerUbicacion()">📍 Usar mi ubicación</button>
           <button type="button" class="btn-secondary" onclick="elegirUbicacionEnMapa()">Marcar dónde estoy en el mapa</button>
           ${aviso}
-          <p class="cerca-nota">Tu ubicación se usa solo en tu dispositivo para ordenar la lista. No se guarda ni se comparte con nadie.</p>
-        `;
+          <div style="margin-top:10px;">${buscador}</div>
+          <div id="cerca-lista"></div>
+          <p class="cerca-nota">Tu ubicación se usa solo en tu dispositivo para ordenar la lista. No se guarda ni se comparte con nadie.</p>`;
+        renderListaCerca();
         return;
       }
-
-      if (!lugaresCargados.length) {
-        drawerEl.innerHTML = `${cabecera}<p class="cerca-intro">Cargando espacios…</p>`;
-        return;
-      }
-
-      const lista = lugaresCercanosOrdenados();
-      const hayHorarios = lugaresCargados.some((l) => l.horario);
-      const visibles = cercaVerTodos ? lista : lista.slice(0, CERCA_CANTIDAD_INICIAL);
 
       const origenTxt =
         ubicacionUsuario.origen === "mapa"
-          ? "Punto marcado en el mapa (podés arrastrarlo para ajustarlo)."
+          ? "Punto marcado en el mapa (arrastralo para ajustarlo)."
           : ubicacionUsuario.precision > 150
           ? `Tu ubicación, aproximada (±${Math.round(ubicacionUsuario.precision)} m).`
           : "Tu ubicación actual.";
-      const lejos = lista.length && lista[0].dist > 30000
-        ? `<div class="alert-box">Parece que estás lejos de los espacios cargados (${formatearDistancia(lista[0].dist)} al más cercano).</div>`
-        : "";
-
-      const items = visibles
-        .map((x, i) => {
-          const l = x.l;
-          const min = minutosCaminando(x.dist);
-          const caminata = min <= 60 ? `🚶 ${min} min · ` : "";
-          const lugarTxt = l.direccion || (l.comuna ? "Comuna " + l.comuna : "");
-          const pills = [
-            i === 0 && x.abierto !== false ? `<span class="status-pill ok">Más cercano</span>` : "",
-            x.abierto === true ? `<span class="status-pill ok">Abierto ahora</span>` : "",
-            x.abierto === false ? `<span class="status-pill off">Cerrado ahora</span>` : "",
-            !l.activo ? `<span class="status-pill off">Inactivo</span>` : "",
-            x.gente > 0 ? `<span class="status-pill people">${x.gente} aquí</span>` : "",
-          ].join("");
-          const chips = [
-            l.tipo ? `<span class="chip">${escaparHtml(l.tipo)}</span>` : "",
-            l.precio ? `<span class="chip">${escaparHtml(formatearPrecio(l.precio))}</span>` : "",
-            esSi(l.wifi) ? `<span class="chip">Wifi</span>` : "",
-            esSi(l.enchufes) ? `<span class="chip">Enchufes</span>` : "",
-            l.ruido ? `<span class="chip">${escaparHtml(l.ruido)}</span>` : "",
-          ].join("");
-          return `
-            <div class="cerca-item ${i === 0 && x.abierto !== false ? "top" : ""}">
-              <div class="cerca-main" data-enfocar="${escaparHtml(l.id)}">
-                <div class="cerca-title"><strong>${escaparHtml(l.nombre)}</strong>${pills}</div>
-                <div class="cerca-meta">${caminata}<b>${formatearDistancia(x.dist)}</b>${lugarTxt ? " · " + escaparHtml(lugarTxt) : ""}</div>
-                ${chips ? `<div class="cerca-chips">${chips}</div>` : ""}
-              </div>
-              <a class="cerca-go" href="${urlComoLlegar(l)}" target="_blank" rel="noopener noreferrer" aria-label="Cómo llegar a ${escaparHtml(l.nombre)}">Cómo<br/>llegar</a>
-            </div>`;
-        })
-        .join("");
+      const hay = (fn) => lugaresCargados.some(fn);
+      const defs = [
+        hay((l) => l.horario) && ["abierto", "Abierto ahora"],
+        hay((l) => esSi(l.wifi)) && ["wifi", "Wifi"],
+        hay((l) => esSi(l.enchufes)) && ["enchufes", "Enchufes"],
+        hay((l) => /silenc|tranquil/.test(normalizarTxt(l.ruido))) && ["silencio", "Silencioso"],
+        ["gente", "Con gente"],
+        hay((l) => !Number.isNaN(precioNumerico(l.precio))) && ["precio", filtrosCerca.precioMax ? "Hasta $" + filtrosCerca.precioMax.toLocaleString("es-AR") : "Precio"],
+      ].filter(Boolean);
+      const chips = defs.map(([k, t]) =>
+        `<button type="button" class="fchip" aria-pressed="${k === "precio" ? !!filtrosCerca.precioMax : filtrosCerca[k]}" onclick="alternarFiltro('${k}')">${t}</button>`
+      ).join("");
 
       drawerEl.innerHTML = `
         ${cabecera}
         <div class="cerca-origen">${escaparHtml(origenTxt)}</div>
-        <button type="button" class="btn-secondary" onclick="obtenerUbicacion()">Actualizar mi ubicación</button>
-        <button type="button" class="btn-secondary" onclick="elegirUbicacionEnMapa()">Marcar otro punto en el mapa</button>
-        ${lejos}
-        <div class="cerca-filtros">
-          <label><input type="checkbox" ${filtroSoloActivos ? "checked" : ""} onchange="setFiltroCerca('activos', this.checked)" /> Solo activos</label>
-          <label><input type="checkbox" ${filtroConGente ? "checked" : ""} onchange="setFiltroCerca('gente', this.checked)" /> Con gente aquí</label>
-          ${hayHorarios ? `<label><input type="checkbox" ${filtroSinCerrados ? "checked" : ""} onchange="setFiltroCerca('abiertos', this.checked)" /> Ocultar cerrados</label>` : ""}
+        <div style="display:flex;gap:6px;margin:8px 0;">
+          <button type="button" class="btn-secondary" style="margin:0;flex:1;" onclick="obtenerUbicacion()">Actualizar</button>
+          <button type="button" class="btn-secondary" style="margin:0;flex:1;" onclick="elegirUbicacionEnMapa()">Otro punto</button>
         </div>
-        <div class="cerca-conteo">${lista.length ? `Mostrando ${visibles.length} de ${lista.length}` : ""}</div>
-        ${items || `<p class="cerca-intro" style="margin-top:8px;">No hay espacios con estos filtros. Probá sacar alguno.</p>`}
-        ${!cercaVerTodos && lista.length > visibles.length ? `<button type="button" class="btn-secondary" onclick="verMasCerca()">Ver los ${lista.length - visibles.length} restantes</button>` : ""}
-      `;
+        ${buscador}
+        <div class="filtros-chips" role="group" aria-label="Filtros">${chips}</div>
+        <div id="cerca-lista"></div>`;
+      renderListaCerca();
     }
 
     function renderDrawer(tab) {
@@ -1751,28 +1928,8 @@
         return;
       }
 
-      if (tab === "buscar") {
-        drawerEl.innerHTML = `
-          <div class="drawer-header">
-            <span>Buscar espacio</span>
-            <button type="button" class="drawer-close" onclick="cerrarDrawer()" aria-label="Cerrar">&times;</button>
-          </div>
-          <input
-            id="buscar-input"
-            type="text"
-            class="drawer-input"
-            placeholder="Nombre, dirección o comuna..."
-            oninput="filtrarLugares(this.value)"
-          />
-          <div id="buscar-resultados"></div>
-          <button type="button" class="btn-secondary" onclick="filtrarLugares('')">Mostrar todos</button>
-        `;
-        filtrarLugares("");
-        setTimeout(() => {
-          const inp = document.getElementById("buscar-input");
-          if (inp) inp.focus();
-        }, 20);
-      } else if (tab === "perfil") {
+      if (tab === "perfil") {
+        } else if (tab === "perfil") {
         drawerEl.innerHTML = `
           <div class="drawer-header">
             <span>Mi Perfil</span>
@@ -1806,7 +1963,7 @@
           >${escaparHtml(perfilUsuario.ofreciendo)}</textarea>
 
           <button type="button" class="btn-primary" onclick="guardarDesdeFormularioPerfil()">Guardar perfil</button>
-          <button type="button" class="btn-dark" onclick="guardarDesdeFormularioPerfil(); toggleTab('matching')">Ir a Matching ("Estoy aquí")</button>
+          <button type="button" class="btn-dark" onclick="guardarDesdeFormularioPerfil(); toggleTab('matching')">Ir a "Quién está aquí"</button>
           <div id="perfil-feedback"></div>
         `;
       } else if (tab === "matching") {
@@ -1883,11 +2040,11 @@
               )
               .join("")}
           `
-          : `<p style="margin-top:10px;color:#6b7280;font-size:12px;">Aún no hay check-ins activos registrados.</p>`;
+          : `<p style="margin-top:10px;color:#6b7280;font-size:12px;">Todavía no hay nadie. ¡Sé la primera persona en marcar "Estoy aquí"!</p>`;
 
         drawerEl.innerHTML = `
           <div class="drawer-header">
-            <span>Matching · Estoy aquí</span>
+            <span>Quién está aquí</span>
             <button type="button" class="drawer-close" onclick="cerrarDrawer()" aria-label="Cerrar">&times;</button>
           </div>
 
@@ -1973,7 +2130,7 @@
       document.querySelectorAll(".menu-btn").forEach((btn) => {
         btn.classList.toggle("active", btn.dataset.tab === tab);
       });
-      drawerEl.classList.add("open");
+      sheetEl.classList.add("open");
       renderDrawer(tab);
     }
 
@@ -1988,6 +2145,38 @@
         aplicarResultadoQr(window.location.href);
       }
     }
+
+    // Panel inferior arrastrable (celular): 3 alturas, se arrastra o se toca el agarre
+    (function iniciarSheet() {
+      const grip = document.getElementById("sheet-grip");
+      const movil = () => window.matchMedia("(max-width: 600px)").matches;
+      const puntos = () => [150, Math.round(window.innerHeight * 0.46), Math.round(window.innerHeight * 0.88)];
+      const fijar = (px) => sheetEl.style.setProperty("--sheet-h", Math.round(px) + "px");
+      let y0 = 0, h0 = 0, movio = false;
+      grip.addEventListener("pointerdown", (e) => {
+        if (!movil()) return;
+        y0 = e.clientY; h0 = sheetEl.getBoundingClientRect().height; movio = false;
+        grip.setPointerCapture(e.pointerId);
+        sheetEl.classList.add("arrastrando");
+      });
+      grip.addEventListener("pointermove", (e) => {
+        if (!grip.hasPointerCapture(e.pointerId)) return;
+        const dy = y0 - e.clientY;
+        if (Math.abs(dy) > 4) movio = true;
+        fijar(Math.min(Math.max(h0 + dy, 110), window.innerHeight * 0.92));
+      });
+      const soltar = (e) => {
+        if (!grip.hasPointerCapture(e.pointerId)) return;
+        grip.releasePointerCapture(e.pointerId);
+        sheetEl.classList.remove("arrastrando");
+        const pts = puntos();
+        const h = sheetEl.getBoundingClientRect().height;
+        const i = pts.reduce((m, v, k) => (Math.abs(v - h) < Math.abs(pts[m] - h) ? k : m), 0);
+        fijar(movio ? pts[i] : pts[(i + 1) % pts.length]);
+      };
+      grip.addEventListener("pointerup", soltar);
+      grip.addEventListener("pointercancel", soltar);
+    })();
 
     // Clics en elementos del panel con data-enfocar (reemplaza los onclick inline)
     document.addEventListener("click", (e) => {
