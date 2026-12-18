@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Mapa de Coworkings - CABA</title>
+  <title>WALK-in desk · Cafés y coworkings cerca tuyo (CABA)</title>
 
   <!-- Leaflet desde CDN -->
   <link
@@ -512,6 +512,69 @@
       background: #15803d;
     }
 
+    /* ===== Modo "Cerca de mí" ===== */
+    .floating-menu { flex-wrap: wrap; max-width: 100%; }
+    .menu-btn.menu-btn-cerca:not(.active) { background: #16a34a; }
+    .menu-btn.menu-btn-cerca:not(.active):hover { background: #15803d; }
+
+    .cerca-intro { font-size: 13px; line-height: 1.45; color: #374151; margin-bottom: 4px; }
+    .cerca-nota { font-size: 11px; color: #6b7280; margin-top: 10px; line-height: 1.4; }
+    .cerca-origen {
+      background: #f3f4f6; padding: 7px 9px; border-radius: 7px;
+      font-size: 12px; line-height: 1.4; color: #374151;
+    }
+    .cerca-filtros { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 8px 0 4px; font-size: 12px; }
+    .cerca-filtros label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; padding: 4px 0; }
+    .cerca-filtros input { width: 16px; height: 16px; }
+    .cerca-conteo { font-size: 11px; color: #6b7280; margin: 6px 0 2px; }
+
+    .cerca-item {
+      display: flex; align-items: stretch; gap: 8px;
+      padding: 9px 4px; border-bottom: 1px solid #f3f4f6;
+    }
+    .cerca-item.top { background: #f0fdf4; border-radius: 8px; border-bottom: none; padding: 9px 8px; margin: 4px 0; }
+    .cerca-main { flex: 1; min-width: 0; cursor: pointer; }
+    .cerca-title { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; font-size: 13px; }
+    .cerca-meta { font-size: 12px; color: #4b5563; margin-top: 2px; }
+    .cerca-meta b { color: #111827; }
+    .cerca-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+    .chip {
+      font-size: 10.5px; padding: 2px 7px; border-radius: 999px;
+      background: #f3f4f6; color: #374151; font-weight: 600;
+    }
+    .cerca-go {
+      align-self: center; flex-shrink: 0;
+      min-height: 44px; display: inline-flex; align-items: center; justify-content: center;
+      padding: 0 12px; border-radius: 8px; background: #2563eb; color: #ffffff;
+      font-size: 12px; font-weight: 700; text-decoration: none; text-align: center;
+    }
+    .cerca-go:hover { background: #1d4ed8; }
+
+    .user-loc-dot {
+      width: 18px; height: 18px; border-radius: 50%;
+      background: #2563eb; border: 3px solid #ffffff;
+      box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.5), 0 2px 6px rgba(0, 0, 0, 0.4);
+      animation: loc-pulse 2s infinite;
+    }
+    @keyframes loc-pulse {
+      0% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.5), 0 2px 6px rgba(0, 0, 0, 0.4); }
+      70% { box-shadow: 0 0 0 16px rgba(37, 99, 235, 0), 0 2px 6px rgba(0, 0, 0, 0.4); }
+      100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0), 0 2px 6px rgba(0, 0, 0, 0.4); }
+    }
+
+    .map-hint {
+      position: fixed; left: 50%; bottom: 70px; transform: translateX(-50%);
+      z-index: 1100; display: none; align-items: center; gap: 10px;
+      background: #111827; color: #ffffff; padding: 10px 14px; border-radius: 10px;
+      font-size: 13px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35); max-width: calc(100vw - 24px);
+    }
+    .map-hint button {
+      border: 1px solid #6b7280; background: transparent; color: #ffffff;
+      border-radius: 6px; padding: 6px 10px; font-size: 12px; cursor: pointer;
+    }
+
+    @media (prefers-reduced-motion: reduce) { .user-loc-dot { animation: none; } }
+
     /* Ajustes responsive para celular */
     @media (max-width: 600px) {
       .brand-header img {
@@ -566,6 +629,9 @@
     </div>
 
     <div class="floating-menu" role="navigation" aria-label="Menú principal">
+      <button type="button" class="menu-btn menu-btn-cerca" data-tab="cerca" onclick="toggleTab('cerca')">
+        <span>📍 cerca de mí</span>
+      </button>
       <button type="button" class="menu-btn" data-tab="buscar" onclick="toggleTab('buscar')">
         <img src="imagenes/buscar.png" alt="" onerror="this.style.display='none'" />
         <span>buscar</span>
@@ -591,6 +657,11 @@
     />
   </div>
 
+  <div id="map-hint" class="map-hint" role="status">
+    <span>Tocá el mapa para marcar dónde estás</span>
+    <button type="button" onclick="cancelarElegirEnMapa()">Cancelar</button>
+  </div>
+
   <div id="debug">Cargando datos...</div>
   <div id="map"></div>
 
@@ -605,6 +676,10 @@
 
     // Vigencia de check-ins en horas
     const VIGENCIA_HORAS_CHECKIN = 3;
+
+    // Anti-spam: mínimo de tiempo entre dos "Estoy aquí" desde el mismo navegador
+    const COOLDOWN_CHECKIN_MS = 15000;
+    let ultimoEnvioCheckinTs = 0;
 
     const STORAGE_KEY_PERFIL = "walkindesk_perfil_v2";
     const IMAGENES_POR_NOMBRE = {};
@@ -690,6 +765,68 @@
         .replace(/'/g, "&#39;");
     }
 
+    // Limpia texto que viene de personas (formulario, QR, CSV): quita caracteres de
+    // control y < >, colapsa espacios, corta el largo y neutraliza fórmulas de planilla
+    // (=, +, -, @ al inicio) para evitar "formula injection" en Google Sheets.
+    function sanitizarTexto(str, max) {
+      return String(str == null ? "" : str)
+        .replace(/[\u0000-\u001F\u007F<>]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim()
+        .replace(/^[=+\-@\s]+/, "")
+        .slice(0, max || 200);
+    }
+
+    // Caja aproximada de CABA + GBA; descarta coordenadas inventadas o fuera de zona
+    function esCoordValida(lat, lng) {
+      return (
+        typeof lat === "number" && typeof lng === "number" &&
+        !Number.isNaN(lat) && !Number.isNaN(lng) &&
+        lat > -35.2 && lat < -34.2 && lng > -59.0 && lng < -57.9
+      );
+    }
+
+    // Convierte el timestamp del Sheet a milisegundos (UTC). Devuelve NaN si no se entiende.
+    // Acepta: epoch (s o ms), ISO con/sin zona, y dd/mm/aaaa hh:mm(:ss) [a. m./p. m.].
+    // Sin zona explícita se asume hora de Argentina (UTC-3, sin horario de verano).
+    const OFFSET_ARG = "-03:00";
+    function parsearTimestamp(raw) {
+      const s = String(raw == null ? "" : raw).trim();
+      if (!s) return NaN;
+      const pad = (n) => String(n).padStart(2, "0");
+
+      if (/^\d{9,13}(\.\d+)?$/.test(s)) {
+        const n = parseFloat(s);
+        return n < 1e11 ? n * 1000 : n;
+      }
+
+      let m = s.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?\s*(Z|[+-]\d{2}:?\d{2})?$/i);
+      if (m) {
+        let zona = OFFSET_ARG;
+        if (m[7]) {
+          const z = m[7].toUpperCase();
+          zona = z === "Z" ? "Z" : z.includes(":") ? z : z.slice(0, 3) + ":" + z.slice(3);
+        }
+        return Date.parse(`${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6] || "00"}${zona}`);
+      }
+
+      m = s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})(?:[ T,]+(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\s*([ap])\.?\s*m\.?)?)?$/i);
+      if (m) {
+        let dia = parseInt(m[1], 10);
+        let mes = parseInt(m[2], 10);
+        if (mes > 12 && dia <= 12) { const t = dia; dia = mes; mes = t; } // mm/dd/aaaa
+        let h = m[4] ? parseInt(m[4], 10) : 0;
+        const ampm = (m[7] || "").toLowerCase();
+        if (ampm === "p" && h < 12) h += 12;
+        if (ampm === "a" && h === 12) h = 0;
+        if (mes < 1 || mes > 12 || dia < 1 || h > 23) return NaN;
+        if (new Date(Date.UTC(+m[3], mes - 1, dia)).getUTCDate() !== dia) return NaN; // ej. 31/02
+        return Date.parse(`${m[3]}-${pad(mes)}-${pad(dia)}T${pad(h)}:${m[5] || "00"}:${m[6] || "00"}${OFFSET_ARG}`);
+      }
+
+      return Date.parse(s);
+    }
+
     function parseCoord(value) {
       if (value === undefined || value === null) return NaN;
       return parseFloat(String(value).trim().replace(",", "."));
@@ -755,7 +892,7 @@
 
     function construirPopupHtml(lugar) {
       const personas = personasEnLugar(lugar.nombre);
-      const nombreEscapadoJs = lugar.nombre.replace(/'/g, "\'");
+      // (el nombre va en data-checkin, escapado; ya no se inyecta dentro de un onclick)
 
       const personasHtml = personas.length
         ? `<div class="popup-people-list">
@@ -772,17 +909,20 @@
         <div class="cowork-popup">
           ${
             lugar.imgUrl
-              ? `<img src="${lugar.imgUrl}" alt="${escaparHtml(lugar.nombre)}" loading="lazy" onerror="this.style.display='none'" />`
+              ? `<img src="${escaparHtml(lugar.imgUrl)}" alt="${escaparHtml(lugar.nombre)}" loading="lazy" onerror="this.style.display='none'" />`
               : ""
           }
           <strong>${escaparHtml(lugar.nombre)}</strong><br/>
           ${lugar.direccion ? `<span>${escaparHtml(lugar.direccion)}</span><br/>` : ""}
           ${lugar.comuna ? `<small>Comuna ${escaparHtml(lugar.comuna)}</small><br/>` : ""}
           <small>Estado: <b>${escaparHtml(lugar.estado || "Sin dato")}</b></small>
+          ${lugar.horario ? `<br/><small>Horario: ${escaparHtml(lugar.horario)}</small>` : ""}
+          ${lugar.precio ? `<br/><small>Precio: ${escaparHtml(formatearPrecio(lugar.precio))}</small>` : ""}
+          <br/><a href="${urlComoLlegar(lugar)}" target="_blank" rel="noopener noreferrer" style="font-size:12px;">Cómo llegar</a>
           ${personasHtml}
           ${
             lugar.activo
-              ? `<button type="button" class="popup-checkin-btn" onclick="apretarEstoyAqui('${nombreEscapadoJs}')">Estoy aquí</button>`
+              ? `<button type="button" class="popup-checkin-btn" data-checkin="${escaparHtml(lugar.nombre)}">Estoy aquí</button>`
               : ""
           }
         </div>
@@ -799,7 +939,7 @@
           className: "custom-pin-wrapper",
           html: `
             <div class="custom-pin ${lugar.activo ? "activo" : "inactivo"} ${cantidadPersonas > 0 ? "has-people" : ""}">
-              <img src="${lugar.imgUrl}" alt="${escaparHtml(lugar.nombre)}" />
+              <img src="${escaparHtml(lugar.imgUrl)}" alt="${escaparHtml(lugar.nombre)}" />
               <span class="pin-status-badge" style="background:${markerColor};"></span>
               ${cantidadPersonas > 0 ? `<span class="pin-people-badge">${cantidadPersonas}</span>` : ""}
             </div>
@@ -932,20 +1072,26 @@
         skipEmptyLines: true,
         complete: function (results) {
           const recientes = [];
+          let descartados = 0;
 
           results.data.forEach((row) => {
-            const lugar = (row["Lugar"] || row["lugar"] || "").trim();
-            const nombre = (row["Nombre"] || row["nombre"] || "").trim();
-            const busco = (row["Busco"] || row["busco"] || "").trim();
-            const ofrecco = (row["Ofrezco"] || row["ofrezco"] || "").trim();
+            const lugar = sanitizarTexto(row["Lugar"] || row["lugar"], 80);
+            const nombre = sanitizarTexto(row["Nombre"] || row["nombre"], 60);
+            const busco = sanitizarTexto(row["Busco"] || row["busco"], 200);
+            const ofrecco = sanitizarTexto(row["Ofrezco"] || row["ofrezco"], 200);
             const tsRaw = (row["Timestamp"] || row["timestamp"] || "").trim();
             const lat = parseCoord(row["Latitud"] || row["latitud"] || row["lat"]);
             const lng = parseCoord(row["Longitud"] || row["longitud"] || row["lng"]);
 
             if (!lugar || !nombre) return;
 
-            const ts = tsRaw ? Date.parse(tsRaw) : ahora;
-            if (!Number.isNaN(ts) && ahora - ts > limiteMs) {
+            // Fecha ilegible, vacía o en el futuro => se descarta (antes quedaba "ahora" y nunca vencía)
+            const ts = parsearTimestamp(tsRaw);
+            if (Number.isNaN(ts) || ts - ahora > 10 * 60 * 1000) {
+              descartados++;
+              return;
+            }
+            if (ahora - ts > limiteMs) {
               return;
             }
 
@@ -956,9 +1102,13 @@
               ofrecco,
               lat: Number.isNaN(lat) ? null : lat,
               lng: Number.isNaN(lng) ? null : lng,
-              timestamp: Number.isNaN(ts) ? ahora : ts,
+              timestamp: ts,
             });
           });
+
+          if (descartados > 0) {
+            console.warn(`[check-ins] ${descartados} fila(s) descartadas por fecha inválida o futura. Revisá el formato de la columna Timestamp.`);
+          }
 
           const localesRecientes = checkinsActivos.filter(
             (localItem) => ahora - (localItem.timestamp || 0) < 120000
@@ -968,18 +1118,23 @@
           renderizarMarcadoresEnMapa();
           if (activeTab === "matching") {
             renderDrawer("matching");
+          } else if (activeTab === "cerca" && ubicacionEstado === "ok") {
+            const st = drawerEl.scrollTop;
+            renderCerca();
+            drawerEl.scrollTop = st;
           }
         },
       });
     }
 
     async function apretarEstoyAqui(nombreLugarSeleccionado) {
-      const lugarDestino =
+      const lugarDestinoRaw =
         nombreLugarSeleccionado ||
         (document.getElementById("matching-lugar-select")
           ? document.getElementById("matching-lugar-select").value
           : "") ||
         perfilUsuario.lugarActual;
+      const lugarDestino = sanitizarTexto(lugarDestinoRaw, 80);
 
       if (!lugarDestino) {
         const fb = document.getElementById("matching-feedback");
@@ -987,7 +1142,7 @@
         return;
       }
 
-      const nombreUsuario = (perfilUsuario.nombreApellido || "").trim();
+      const nombreUsuario = sanitizarTexto(perfilUsuario.nombreApellido, 60);
       if (!nombreUsuario) {
         toggleTab("perfil");
         const fb = document.getElementById("perfil-feedback");
@@ -996,6 +1151,14 @@
         }
         return;
       }
+
+      const ahoraEnvio = Date.now();
+      if (ahoraEnvio - ultimoEnvioCheckinTs < COOLDOWN_CHECKIN_MS) {
+        const fbCd = document.getElementById("matching-feedback");
+        if (fbCd) fbCd.innerHTML = `<div class="alert-box">Esperá unos segundos antes de volver a marcar "Estoy aquí".</div>`;
+        return;
+      }
+      ultimoEnvioCheckinTs = ahoraEnvio;
 
       const localObj = lugaresCargados.find(
         (l) => l.nombre.trim().toLowerCase() === lugarDestino.trim().toLowerCase()
@@ -1016,10 +1179,10 @@
       const payload = {
         lugar: lugarDestino,
         nombre: nombreUsuario,
-        busco: (perfilUsuario.buscando || "").trim(),
-        ofrecco: (perfilUsuario.ofreciendo || "").trim(),
-        lat: typeof latEnvio === "number" && !Number.isNaN(latEnvio) ? latEnvio : "",
-        lng: typeof lngEnvio === "number" && !Number.isNaN(lngEnvio) ? lngEnvio : "",
+        busco: sanitizarTexto(perfilUsuario.buscando, 200),
+        ofrecco: sanitizarTexto(perfilUsuario.ofreciendo, 200),
+        lat: esCoordValida(latEnvio, lngEnvio) ? latEnvio : "",
+        lng: esCoordValida(latEnvio, lngEnvio) ? lngEnvio : "",
       };
 
       checkinsActivos = consolidarUltimoCheckinPorPersona([
@@ -1135,10 +1298,10 @@
       try {
         if (/^https?:\/\//i.test(raw)) {
           const url = new URL(raw);
-          const qrLugar = (url.searchParams.get("qr_lugar") || url.searchParams.get("lugar") || "").trim();
+          const qrLugar = sanitizarTexto(url.searchParams.get("qr_lugar") || url.searchParams.get("lugar"), 80);
           const qrLat = parseCoord(url.searchParams.get("qr_lat") || url.searchParams.get("lat"));
           const qrLng = parseCoord(url.searchParams.get("qr_lng") || url.searchParams.get("lng"));
-          const qrLabel = (url.searchParams.get("qr_label") || url.searchParams.get("label") || "").trim();
+          const qrLabel = sanitizarTexto(url.searchParams.get("qr_label") || url.searchParams.get("label"), 80);
 
           if (qrLugar) {
             const matchLocal = lugaresCargados.find(
@@ -1182,7 +1345,7 @@
         enfocarLugar(localDirecto.nombre);
       } else {
         perfilUsuario.tipoUbicacion = "qr";
-        perfilUsuario.lugarActual = raw;
+        perfilUsuario.lugarActual = sanitizarTexto(raw, 80);
         guardarPerfilLocal(perfilUsuario);
       }
     }
@@ -1192,9 +1355,9 @@
       const buscandoInput = document.getElementById("perfil-buscando");
       const ofreciendoInput = document.getElementById("perfil-ofreciendo");
 
-      perfilUsuario.nombreApellido = nombreInput ? nombreInput.value.trim() : "";
-      perfilUsuario.buscando = buscandoInput ? buscandoInput.value.trim() : "";
-      perfilUsuario.ofreciendo = ofreciendoInput ? ofreciendoInput.value.trim() : "";
+      perfilUsuario.nombreApellido = nombreInput ? sanitizarTexto(nombreInput.value, 60) : "";
+      perfilUsuario.buscando = buscandoInput ? sanitizarTexto(buscandoInput.value, 200) : "";
+      perfilUsuario.ofreciendo = ofreciendoInput ? sanitizarTexto(ofreciendoInput.value, 200) : "";
 
       guardarPerfilLocal(perfilUsuario);
       renderizarMarcadoresEnMapa();
@@ -1221,8 +1384,372 @@
       }
     }
 
+    // ===================================================================
+    //  MODO "CERCA DE MÍ"
+    // ===================================================================
+    let ubicacionUsuario = null; // { lat, lng, precision, origen: "gps" | "mapa" } (solo en memoria)
+    let ubicacionEstado = "inicial"; // inicial | buscando | error | ok
+    let ubicacionMensaje = "";
+    let filtroSoloActivos = true;
+    let filtroConGente = false;
+    let filtroSinCerrados = false;
+    let cercaVerTodos = false;
+    let marcadorUbicacion = null;
+    let circuloPrecision = null;
+    let manejadorClickMapa = null;
+    const CERCA_CANTIDAD_INICIAL = 6;
+
+    function distanciaMetros(lat1, lng1, lat2, lng2) {
+      const R = 6371000;
+      const rad = Math.PI / 180;
+      const dLat = (lat2 - lat1) * rad;
+      const dLng = (lng2 - lng1) * rad;
+      const a =
+        Math.sin(dLat / 2) ** 2 +
+        Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLng / 2) ** 2;
+      return 2 * R * Math.asin(Math.sqrt(a));
+    }
+
+    function formatearDistancia(m) {
+      if (m < 1000) return `${Math.max(10, Math.round(m / 10) * 10)} m`;
+      return `${(m / 1000).toFixed(m < 10000 ? 1 : 0)} km`;
+    }
+
+    // Camino a ~80 m/min (≈ 4,8 km/h)
+    function minutosCaminando(m) {
+      return Math.max(1, Math.round(m / 80));
+    }
+
+    function urlComoLlegar(lugar) {
+      return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(lugar.lat + "," + lugar.lng)}&travelmode=walking`;
+    }
+
+    function esSi(valor) {
+      return /^(s[ií]|x|1|true|ok|yes|✓)/i.test(String(valor || "").trim());
+    }
+
+    function formatearPrecio(valor) {
+      const v = String(valor || "").trim();
+      if (/^\d+([.,]\d+)?$/.test(v)) {
+        return "$" + Number(v.replace(",", ".")).toLocaleString("es-AR") + " /hora";
+      }
+      return v;
+    }
+
+    function ahoraBuenosAires() {
+      const partes = new Intl.DateTimeFormat("en-US", {
+        timeZone: "America/Argentina/Buenos_Aires",
+        weekday: "short",
+        hour: "2-digit",
+        minute: "2-digit",
+        hourCycle: "h23",
+      }).formatToParts(new Date());
+      const g = (t) => partes.find((p) => p.type === t).value;
+      const dias = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+      return { dia: dias[g("weekday")], min: parseInt(g("hour"), 10) * 60 + parseInt(g("minute"), 10) };
+    }
+
+    // Interpreta textos como "Lun a Vie 9 a 18; Sáb 10:00-14:00", "Lunes a viernes de 9 a 13 y 15 a 19",
+    // "24 hs", "Dom cerrado". Devuelve true (abierto), false (cerrado) o null (no se entiende / sin dato).
+    const DIA_IDX = { dom: 0, lun: 1, mar: 2, mie: 3, jue: 4, vie: 5, sab: 6 };
+    function estaAbiertoAhora(horario, ahora) {
+      ahora = ahora || ahoraBuenosAires();
+      const txt = String(horario || "")
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .trim();
+      if (!txt) return null;
+      if (/^(abierto\s*)?24\s*(hs|h|horas)?\.?$/.test(txt)) return true;
+
+      let parseado = false;
+      for (const seg of txt.split(/[;|\n]/)) {
+        const pd = seg.search(/\d/);
+        const textoDias = pd >= 0 ? seg.slice(0, pd) : seg;
+        const textoHoras = pd >= 0 ? seg.slice(pd) : "";
+
+        let dias = [0, 1, 2, 3, 4, 5, 6];
+        const rango = textoDias.match(/(dom|lun|mar|mie|jue|vie|sab)[a-z]*\s*(?:-|a|al)\s*(dom|lun|mar|mie|jue|vie|sab)/);
+        if (rango) {
+          dias = [];
+          let i = DIA_IDX[rango[1]];
+          const fin = DIA_IDX[rango[2]];
+          for (let k = 0; k < 7; k++) {
+            dias.push(i);
+            if (i === fin) break;
+            i = (i + 1) % 7;
+          }
+        } else {
+          const lista = [...textoDias.matchAll(/(dom|lun|mar|mie|jue|vie|sab)/g)].map((m) => DIA_IDX[m[1]]);
+          if (lista.length) dias = lista;
+        }
+
+        const rangos = [...textoHoras.matchAll(/(\d{1,2})(?:[:.](\d{2}))?\s*(?:([ap])\.?\s*m\b\.?|hs?\.?)?\s*(?:-|a|al)\s*(\d{1,2})(?:[:.](\d{2}))?\s*(?:([ap])\.?\s*m\b\.?|hs?\.?)?/g)];
+        if (!rangos.length && /24\s*(hs|h|horas)/.test(seg)) {
+          parseado = true;
+          if (dias.includes(ahora.dia)) return true;
+          continue;
+        }
+        if (!rangos.length && !/cerrad/.test(seg)) continue;
+        parseado = true;
+        if (!dias.includes(ahora.dia)) continue;
+
+        // Convierte a 24 h si trae am/pm ("9:00 am a 6:00 pm"); "18:00 pm" se tolera
+        const a24 = (h, ap) => {
+          h = parseInt(h, 10);
+          if (ap === "p" && h < 12) return h + 12;
+          if (ap === "a" && h === 12) return 0;
+          return h;
+        };
+        for (const r of rangos) {
+          const ini = a24(r[1], r[3]) * 60 + (parseInt(r[2], 10) || 0);
+          const fin = a24(r[4], r[6]) * 60 + (parseInt(r[5], 10) || 0);
+          const dentro = ini <= fin ? ahora.min >= ini && ahora.min < fin : ahora.min >= ini || ahora.min < fin;
+          if (dentro) return true;
+        }
+      }
+      return parseado ? false : null;
+    }
+
+    // Lista ordenada por cercanía; los que sabemos que están cerrados van al final
+    function lugaresCercanosOrdenados() {
+      if (!ubicacionUsuario) return [];
+      const ahora = ahoraBuenosAires();
+      let lista = lugaresCargados.map((l) => ({
+        l,
+        dist: distanciaMetros(ubicacionUsuario.lat, ubicacionUsuario.lng, l.lat, l.lng),
+        abierto: estaAbiertoAhora(l.horario, ahora),
+        gente: personasEnLugar(l.nombre).length,
+      }));
+      if (filtroSoloActivos) lista = lista.filter((x) => x.l.activo);
+      if (filtroConGente) lista = lista.filter((x) => x.gente > 0);
+      if (filtroSinCerrados) lista = lista.filter((x) => x.abierto !== false);
+      lista.sort((a, b) => (a.abierto === false) - (b.abierto === false) || a.dist - b.dist);
+      return lista;
+    }
+
+    function dibujarMarcadorUbicacion() {
+      if (marcadorUbicacion) { map.removeLayer(marcadorUbicacion); marcadorUbicacion = null; }
+      if (circuloPrecision) { map.removeLayer(circuloPrecision); circuloPrecision = null; }
+      if (!ubicacionUsuario) return;
+
+      const { lat, lng, precision, origen } = ubicacionUsuario;
+      if (origen === "gps" && precision >= 25) {
+        circuloPrecision = L.circle([lat, lng], {
+          radius: precision, color: "#2563eb", weight: 1, fillColor: "#2563eb", fillOpacity: 0.1,
+        }).addTo(map);
+      }
+
+      const icon = L.divIcon({
+        className: "custom-pin-wrapper",
+        html: `<div class="user-loc-dot" title="Tu ubicación"></div>`,
+        iconSize: [18, 18],
+        iconAnchor: [9, 9],
+      });
+      marcadorUbicacion = L.marker([lat, lng], {
+        icon,
+        zIndexOffset: 1000,
+        draggable: origen === "mapa",
+        keyboard: false,
+      }).addTo(map);
+      marcadorUbicacion.bindPopup(
+        origen === "mapa"
+          ? "<b>Estás aquí</b><br/><small>Arrastrá el punto para ajustarlo.</small>"
+          : "<b>Estás aquí</b>"
+      );
+      if (origen === "mapa") {
+        marcadorUbicacion.on("dragend", () => {
+          const ll = marcadorUbicacion.getLatLng();
+          ubicacionUsuario.lat = ll.lat;
+          ubicacionUsuario.lng = ll.lng;
+          if (activeTab === "cerca") renderCerca();
+        });
+      }
+    }
+
+    function establecerUbicacion(lat, lng, precision, origen) {
+      ubicacionUsuario = { lat, lng, precision: precision || 0, origen };
+      ubicacionEstado = "ok";
+      ubicacionMensaje = "";
+      cercaVerTodos = false;
+      dibujarMarcadorUbicacion();
+
+      const top = lugaresCercanosOrdenados().slice(0, 3);
+      const puntos = [[lat, lng], ...top.map((x) => [x.l.lat, x.l.lng])];
+      if (puntos.length > 1) {
+        map.fitBounds(puntos, { padding: [60, 60], maxZoom: 16 });
+      } else {
+        map.setView([lat, lng], 16);
+      }
+      if (activeTab === "cerca") renderCerca();
+    }
+
+    function obtenerUbicacion() {
+      if (!navigator.geolocation) {
+        ubicacionEstado = "error";
+        ubicacionMensaje = "Tu navegador no permite obtener la ubicación. Marcá dónde estás en el mapa.";
+        if (activeTab === "cerca") renderCerca();
+        return;
+      }
+      ubicacionEstado = "buscando";
+      ubicacionMensaje = "";
+      if (activeTab === "cerca") renderCerca();
+
+      navigator.geolocation.getCurrentPosition(
+        (pos) => establecerUbicacion(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy, "gps"),
+        (err) => {
+          ubicacionEstado = "error";
+          ubicacionMensaje =
+            err && err.code === 1
+              ? "No tenemos permiso para ver tu ubicación. Habilitala en el navegador, o marcá dónde estás en el mapa."
+              : err && err.code === 3
+              ? "Tardó demasiado en encontrar tu ubicación. Probá de nuevo o marcá dónde estás en el mapa."
+              : "No pudimos determinar tu ubicación. Probá de nuevo o marcá dónde estás en el mapa.";
+          if (activeTab === "cerca") renderCerca();
+        },
+        { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 }
+      );
+    }
+
+    function elegirUbicacionEnMapa() {
+      cerrarDrawer();
+      document.getElementById("map-hint").style.display = "flex";
+      map.getContainer().style.cursor = "crosshair";
+      manejadorClickMapa = (e) => {
+        finalizarElegirEnMapa();
+        establecerUbicacion(e.latlng.lat, e.latlng.lng, 0, "mapa");
+        toggleTab("cerca");
+      };
+      map.on("click", manejadorClickMapa);
+    }
+
+    function finalizarElegirEnMapa() {
+      document.getElementById("map-hint").style.display = "none";
+      map.getContainer().style.cursor = "";
+      if (manejadorClickMapa) {
+        map.off("click", manejadorClickMapa);
+        manejadorClickMapa = null;
+      }
+    }
+
+    function cancelarElegirEnMapa() {
+      finalizarElegirEnMapa();
+      toggleTab("cerca");
+    }
+
+    function setFiltroCerca(nombre, valor) {
+      if (nombre === "activos") filtroSoloActivos = !!valor;
+      if (nombre === "gente") filtroConGente = !!valor;
+      if (nombre === "abiertos") filtroSinCerrados = !!valor;
+      cercaVerTodos = false;
+      renderCerca();
+    }
+
+    function verMasCerca() {
+      cercaVerTodos = true;
+      renderCerca();
+    }
+
+    function renderCerca() {
+      const cabecera = `
+        <div class="drawer-header">
+          <span>Cerca de mí</span>
+          <button type="button" class="drawer-close" onclick="cerrarDrawer()" aria-label="Cerrar">&times;</button>
+        </div>`;
+
+      if (ubicacionEstado !== "ok") {
+        const aviso =
+          ubicacionEstado === "buscando"
+            ? `<div class="alert-box" style="background:#dbeafe;color:#1e40af;">Buscando tu ubicación…</div>`
+            : ubicacionMensaje
+            ? `<div class="alert-box">${escaparHtml(ubicacionMensaje)}</div>`
+            : "";
+        drawerEl.innerHTML = `
+          ${cabecera}
+          <p class="cerca-intro">¿Necesitás sentarte a trabajar una hora? Te mostramos los cafés y coworkings más cercanos, ordenados por distancia.</p>
+          <button type="button" class="btn-primary" onclick="obtenerUbicacion()">📍 Usar mi ubicación</button>
+          <button type="button" class="btn-secondary" onclick="elegirUbicacionEnMapa()">Marcar dónde estoy en el mapa</button>
+          ${aviso}
+          <p class="cerca-nota">Tu ubicación se usa solo en tu dispositivo para ordenar la lista. No se guarda ni se comparte con nadie.</p>
+        `;
+        return;
+      }
+
+      if (!lugaresCargados.length) {
+        drawerEl.innerHTML = `${cabecera}<p class="cerca-intro">Cargando espacios…</p>`;
+        return;
+      }
+
+      const lista = lugaresCercanosOrdenados();
+      const hayHorarios = lugaresCargados.some((l) => l.horario);
+      const visibles = cercaVerTodos ? lista : lista.slice(0, CERCA_CANTIDAD_INICIAL);
+
+      const origenTxt =
+        ubicacionUsuario.origen === "mapa"
+          ? "Punto marcado en el mapa (podés arrastrarlo para ajustarlo)."
+          : ubicacionUsuario.precision > 150
+          ? `Tu ubicación, aproximada (±${Math.round(ubicacionUsuario.precision)} m).`
+          : "Tu ubicación actual.";
+      const lejos = lista.length && lista[0].dist > 30000
+        ? `<div class="alert-box">Parece que estás lejos de los espacios cargados (${formatearDistancia(lista[0].dist)} al más cercano).</div>`
+        : "";
+
+      const items = visibles
+        .map((x, i) => {
+          const l = x.l;
+          const min = minutosCaminando(x.dist);
+          const caminata = min <= 60 ? `🚶 ${min} min · ` : "";
+          const lugarTxt = l.direccion || (l.comuna ? "Comuna " + l.comuna : "");
+          const pills = [
+            i === 0 && x.abierto !== false ? `<span class="status-pill ok">Más cercano</span>` : "",
+            x.abierto === true ? `<span class="status-pill ok">Abierto ahora</span>` : "",
+            x.abierto === false ? `<span class="status-pill off">Cerrado ahora</span>` : "",
+            !l.activo ? `<span class="status-pill off">Inactivo</span>` : "",
+            x.gente > 0 ? `<span class="status-pill people">${x.gente} aquí</span>` : "",
+          ].join("");
+          const chips = [
+            l.tipo ? `<span class="chip">${escaparHtml(l.tipo)}</span>` : "",
+            l.precio ? `<span class="chip">${escaparHtml(formatearPrecio(l.precio))}</span>` : "",
+            esSi(l.wifi) ? `<span class="chip">Wifi</span>` : "",
+            esSi(l.enchufes) ? `<span class="chip">Enchufes</span>` : "",
+            l.ruido ? `<span class="chip">${escaparHtml(l.ruido)}</span>` : "",
+          ].join("");
+          return `
+            <div class="cerca-item ${i === 0 && x.abierto !== false ? "top" : ""}">
+              <div class="cerca-main" data-enfocar="${escaparHtml(l.id)}">
+                <div class="cerca-title"><strong>${escaparHtml(l.nombre)}</strong>${pills}</div>
+                <div class="cerca-meta">${caminata}<b>${formatearDistancia(x.dist)}</b>${lugarTxt ? " · " + escaparHtml(lugarTxt) : ""}</div>
+                ${chips ? `<div class="cerca-chips">${chips}</div>` : ""}
+              </div>
+              <a class="cerca-go" href="${urlComoLlegar(l)}" target="_blank" rel="noopener noreferrer" aria-label="Cómo llegar a ${escaparHtml(l.nombre)}">Cómo<br/>llegar</a>
+            </div>`;
+        })
+        .join("");
+
+      drawerEl.innerHTML = `
+        ${cabecera}
+        <div class="cerca-origen">${escaparHtml(origenTxt)}</div>
+        <button type="button" class="btn-secondary" onclick="obtenerUbicacion()">Actualizar mi ubicación</button>
+        <button type="button" class="btn-secondary" onclick="elegirUbicacionEnMapa()">Marcar otro punto en el mapa</button>
+        ${lejos}
+        <div class="cerca-filtros">
+          <label><input type="checkbox" ${filtroSoloActivos ? "checked" : ""} onchange="setFiltroCerca('activos', this.checked)" /> Solo activos</label>
+          <label><input type="checkbox" ${filtroConGente ? "checked" : ""} onchange="setFiltroCerca('gente', this.checked)" /> Con gente aquí</label>
+          ${hayHorarios ? `<label><input type="checkbox" ${filtroSinCerrados ? "checked" : ""} onchange="setFiltroCerca('abiertos', this.checked)" /> Ocultar cerrados</label>` : ""}
+        </div>
+        <div class="cerca-conteo">${lista.length ? `Mostrando ${visibles.length} de ${lista.length}` : ""}</div>
+        ${items || `<p class="cerca-intro" style="margin-top:8px;">No hay espacios con estos filtros. Probá sacar alguno.</p>`}
+        ${!cercaVerTodos && lista.length > visibles.length ? `<button type="button" class="btn-secondary" onclick="verMasCerca()">Ver los ${lista.length - visibles.length} restantes</button>` : ""}
+      `;
+    }
+
     function renderDrawer(tab) {
       const activos = lugaresCargados.filter((l) => l.activo);
+
+      if (tab === "cerca") {
+        renderCerca();
+        return;
+      }
 
       if (tab === "buscar") {
         drawerEl.innerHTML = `
@@ -1255,6 +1782,7 @@
           <label class="field-label" for="perfil-nombre">Nombre y Apellido</label>
           <input
             id="perfil-nombre"
+            maxlength="60"
             type="text"
             class="drawer-input"
             placeholder="Ej. Camila Pérez"
@@ -1264,6 +1792,7 @@
           <label class="field-label" for="perfil-buscando">¿Qué estás buscando?</label>
           <textarea
             id="perfil-buscando"
+            maxlength="200"
             class="drawer-textarea"
             placeholder="Ej. Socios, feedback de producto, charlar..."
           >${escaparHtml(perfilUsuario.buscando)}</textarea>
@@ -1271,6 +1800,7 @@
           <label class="field-label" for="perfil-ofreciendo">¿Qué ofrecés?</label>
           <textarea
             id="perfil-ofreciendo"
+            maxlength="200"
             class="drawer-textarea"
             placeholder="Ej. Diseño UX, programación, contactos..."
           >${escaparHtml(perfilUsuario.ofreciendo)}</textarea>
@@ -1342,7 +1872,7 @@
             ${checkinsActivos
               .map(
                 (p) => `
-              <div class="drawer-result-item" onclick="enfocarLugar('${p.lugar.replace(/'/g, "\'")}')">
+              <div class="drawer-result-item" data-enfocar="${escaparHtml(p.lugar)}">
                 <div>
                   <strong>${escaparHtml(p.nombre)}</strong><br/>
                   <small style="color:#4b5563;">en <b>${escaparHtml(p.lugar)}</b>${p.busco ? ` · Busca: ${escaparHtml(p.busco)}` : ""}</small>
@@ -1421,7 +1951,7 @@
         .slice(0, 12)
         .map(
           (l) => `
-        <div class="drawer-result-item" onclick="enfocarLugar('${(l.id || l.nombre).replace(/'/g, "\'")}')">
+        <div class="drawer-result-item" data-enfocar="${escaparHtml(l.id || l.nombre)}">
           <div>
             <strong>${escaparHtml(l.nombre)}</strong><br/>
             <small style="color:#6b7280;">${escaparHtml(l.direccion || (l.comuna ? "Comuna " + l.comuna : "CABA"))}</small>
@@ -1459,6 +1989,21 @@
       }
     }
 
+    // Clics en elementos del panel con data-enfocar (reemplaza los onclick inline)
+    document.addEventListener("click", (e) => {
+      const el = e.target.closest("[data-enfocar]");
+      if (el) enfocarLugar(el.dataset.enfocar);
+    });
+
+    // Leaflet frena la propagación de clics dentro de los popups, así que el botón
+    // "Estoy aquí" del popup se enlaza cada vez que se abre uno.
+    map.on("popupopen", (e) => {
+      const cont = e.popup && e.popup.getElement ? e.popup.getElement() : null;
+      if (!cont) return;
+      const btn = cont.querySelector("[data-checkin]");
+      if (btn) btn.addEventListener("click", () => apretarEstoyAqui(btn.dataset.checkin));
+    });
+
     Papa.parse(urlCsvSinCache(GOOGLE_SHEET_CSV_URL), {
       download: true,
       header: true,
@@ -1480,7 +2025,16 @@
           const imgUrl = obtenerUrlImagen(row, nombre);
 
           const idUnico = `${nombre}__${lat}__${lng}`;
-          lugaresCargados.push({ id: idUnico, nombre, estado, comuna, direccion, lat, lng, activo, imgUrl });
+
+          // Columnas opcionales del Sheet (si no existen, simplemente no se muestran)
+          const horario = sanitizarTexto(row["Horario"] || row["Horarios"], 120);
+          const precio = sanitizarTexto(row["Precio hora"] || row["Precio"] || row["Tarifa"], 40);
+          const wifi = sanitizarTexto(row["Wifi"] || row["WiFi"], 20);
+          const enchufes = sanitizarTexto(row["Enchufes"], 20);
+          const tipo = sanitizarTexto(row["Tipo"], 30);
+          const ruido = sanitizarTexto(row["Ruido"], 30);
+
+          lugaresCargados.push({ id: idUnico, nombre, estado, comuna, direccion, lat, lng, activo, imgUrl, horario, precio, wifi, enchufes, tipo, ruido });
         });
 
         debugEl.textContent = `Filas leídas: ${results.data.length} | Marcadores en mapa: ${lugaresCargados.length}`;
@@ -1488,6 +2042,10 @@
         renderizarMarcadoresEnMapa();
         cargarCheckinsDesdeCsv();
         setInterval(cargarCheckinsDesdeCsv, 30000);
+
+        const q = new URLSearchParams(window.location.search);
+        const vieneDeQr = q.get("qr_lugar") || q.get("lugar") || (q.get("qr_lat") && q.get("qr_lng")) || (q.get("lat") && q.get("lng"));
+        if (!vieneDeQr && !activeTab) toggleTab("cerca");
       },
       error: function (err) {
         debugEl.textContent =
