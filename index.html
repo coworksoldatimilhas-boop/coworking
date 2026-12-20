@@ -324,18 +324,6 @@
       padding-bottom: 0;
     }
 
-    #debug {
-      position: fixed;
-      bottom: 24px;
-      left: 12px;
-      z-index: 1000;
-      background: rgba(255, 255, 255, 0.95);
-      padding: 6px 10px;
-      border-radius: 6px;
-      font-size: 12px;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
-    }
-
     /* Pin personalizado con PNG transparente */
     .custom-pin-wrapper {
       background: transparent !important;
@@ -569,12 +557,6 @@
         font-size: 11px;
         gap: 4px;
       }
-      #debug {
-        bottom: 44px;
-        left: 10px;
-        font-size: 11px;
-        padding: 5px 8px;
-      }
       .footer-brand {
         bottom: 22px;
         right: 8px;
@@ -619,7 +601,6 @@
     <button type="button" onclick="cancelarElegirEnMapa()">Cancelar</button>
   </div>
 
-  <div id="debug">Cargando datos...</div>
   <div id="map"></div>
 
   <script>
@@ -641,7 +622,6 @@
     const STORAGE_KEY_PERFIL = "walkindesk_perfil_v2";
     const IMAGENES_POR_NOMBRE = {};
 
-    const debugEl = document.getElementById("debug");
     const sheetEl = document.getElementById("menu-drawer");
     const drawerEl = document.getElementById("menu-drawer-body");
 
@@ -2121,7 +2101,7 @@
           lugaresCargados.push({ id: idUnico, nombre, estado, comuna, direccion, lat, lng, activo, imgUrl, horario, precio, wifi, enchufes, tipo, ruido });
         });
 
-        debugEl.textContent = `Filas leídas: ${results.data.length} | Marcadores en mapa: ${lugaresCargados.length}`;
+        console.log(`Filas leídas: ${results.data.length} | Marcadores en mapa: ${lugaresCargados.length}`);
         procesarParametrosQrUrl();
         renderizarMarcadoresEnMapa();
         cargarCheckinsDesdeCsv();
@@ -2132,8 +2112,10 @@
         if (!vieneDeQr && !activeTab) toggleTab("cerca");
       },
       error: function (err) {
-        debugEl.textContent =
-          "Error al leer CSV: " + (err && err.message ? err.message : "revisá el enlace");
+        console.error(
+          "Error al leer CSV:",
+          err && err.message ? err.message : "revisá el enlace"
+        );
       },
     });
   </script>
