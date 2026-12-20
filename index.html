@@ -23,7 +23,7 @@
     body { font-family: Arial, sans-serif; color: #111827; }
     #map { width: 100vw; height: 100vh; }
 
-    /* Menú superior izquierdo: logo transparente + estado + menú volante */
+    /* Menú superior izquierdo: menú volante */
     .top-stack {
       position: fixed;
       top: 12px;
@@ -33,27 +33,6 @@
       flex-direction: column;
       gap: 8px;
       max-width: calc(100vw - 66px);
-    }
-
-    .brand-header {
-      background: transparent;
-      padding: 0;
-      border-radius: 0;
-      box-shadow: none;
-      display: inline-flex;
-      align-items: center;
-      width: fit-content;
-      cursor: pointer;
-    }
-
-    .brand-header img {
-      height: 42px;
-      width: auto;
-      max-width: 210px;
-      object-fit: contain;
-      display: block;
-      background: transparent;
-      filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.28));
     }
 
     /* Logo inferior derecho (adaptado a celular y escritorio) */
@@ -78,30 +57,6 @@
       filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.25));
     }
 
-    .topbar {
-      background: #ffffff;
-      padding: 8px 14px;
-      border-radius: 8px;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
-      display: flex;
-      gap: 14px;
-      align-items: center;
-      font-size: 14px;
-      width: fit-content;
-      flex-wrap: wrap;
-    }
-
-    .dot {
-      display: inline-block;
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      margin-right: 5px;
-    }
-    .dot-green { background: #16a34a; }
-    .dot-red { background: #dc2626; }
-    .dot-blue { background: #2563eb; }
-
     /* Menú volante: buscar / matching / perfil */
     .floating-menu {
       background: #ffffff;
@@ -112,6 +67,8 @@
       gap: 6px;
       align-items: center;
       width: fit-content;
+      flex-wrap: wrap;
+      max-width: 100%;
     }
 
     .menu-btn {
@@ -120,6 +77,7 @@
       background: #111827;
       color: #ffffff;
       padding: 7px 12px;
+      min-height: 40px;
       border-radius: 7px;
       cursor: pointer;
       display: inline-flex;
@@ -143,12 +101,8 @@
       opacity: 1;
     }
 
-    .menu-btn img {
-      width: 18px;
-      height: 18px;
-      object-fit: contain;
-      display: block;
-    }
+    .menu-btn.menu-btn-cerca:not(.active) { background: #16a34a; }
+    .menu-btn.menu-btn-cerca:not(.active):hover { background: #15803d; }
 
     /* Drawer / panel volante debajo del menú */
     .menu-drawer {
@@ -158,7 +112,7 @@
       box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
       width: 350px;
       max-width: calc(100vw - 66px);
-      max-height: 72vh;
+      max-height: 76vh;
       overflow: hidden;
       flex-direction: column;
       font-size: 13px;
@@ -515,10 +469,6 @@
     }
 
     /* ===== Modo "Cerca de mí" ===== */
-    .floating-menu { flex-wrap: wrap; max-width: 100%; }
-    .menu-btn.menu-btn-cerca:not(.active) { background: #16a34a; }
-    .menu-btn.menu-btn-cerca:not(.active):hover { background: #15803d; }
-
     .cerca-intro { font-size: 13px; line-height: 1.45; color: #374151; margin-bottom: 4px; }
     .cerca-nota { font-size: 11px; color: #6b7280; margin-top: 10px; line-height: 1.4; }
     .cerca-origen {
@@ -577,7 +527,6 @@
 
     @media (prefers-reduced-motion: reduce) { .user-loc-dot { animation: none; } }
 
-    .menu-btn { min-height: 40px; }
     .cerca-pasos { margin: 6px 0 10px 18px; font-size: 12px; color: #4b5563; line-height: 1.5; }
     .filtros-chips { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 8px; margin-top: 4px; scrollbar-width: none; }
     .filtros-chips::-webkit-scrollbar { display: none; }
@@ -615,27 +564,10 @@
         margin-left: -22px; border-radius: 3px; background: #d1d5db;
       }
       #menu-drawer-body { padding-top: 2px; padding-bottom: 24px; }
-    }
-
-    /* Ajustes responsive para celular */
-    @media (max-width: 600px) {
-      .brand-header img {
-        height: 36px;
-        max-width: 175px;
-      }
-      .topbar {
-        padding: 6px 10px;
-        gap: 10px;
-        font-size: 12px;
-      }
       .menu-btn {
         padding: 6px 9px;
         font-size: 11px;
         gap: 4px;
-      }
-      .menu-btn img {
-        width: 15px;
-        height: 15px;
       }
       #debug {
         bottom: 44px;
@@ -656,30 +588,14 @@
 </head>
 <body>
   <div class="top-stack">
-    <div class="brand-header" onclick="map.setView([-34.6037, -58.3816], 13)" title="WALK-in desk">
-      <img
-        src="imagenes/logowalkindesk.png"
-        alt="WALK-in desk"
-        onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='logowalkindesk.png';}else{this.style.display='none';}"
-      />
-    </div>
-
-    <div class="topbar">
-      <span><span class="dot dot-green"></span>Activo</span>
-      <span><span class="dot dot-red"></span>Inactivo / Otro</span>
-      <span><span class="dot dot-blue"></span>En la calle</span>
-    </div>
-
     <div class="floating-menu" role="navigation" aria-label="Menú principal">
       <button type="button" class="menu-btn menu-btn-cerca" data-tab="cerca" onclick="toggleTab('cerca')">
-        <span>📍 Cerca de mí</span>
+        <span>Cerca de mí</span>
       </button>
       <button type="button" class="menu-btn" data-tab="matching" onclick="toggleTab('matching')">
-        <img src="imagenes/matching.png" alt="" onerror="this.style.display='none'" />
         <span>Quién está aquí</span>
       </button>
       <button type="button" class="menu-btn" data-tab="perfil" onclick="toggleTab('perfil')">
-        <img src="imagenes/perfil.png" alt="" onerror="this.style.display='none'" />
         <span>Mi perfil</span>
       </button>
     </div>
@@ -746,7 +662,7 @@
     let marcadoresPorNombre = {};
     let marcadoresCalle = [];
     let miMarcadorPropio = null;
-    let checkinsActivos = []; // { lugar, nombre, busco, ofrecco, lat, lng, timestamp }
+    let checkinsActivos = [];
     let initialFitDone = false;
     let qrScannerInstance = null;
 
@@ -807,9 +723,6 @@
         .replace(/'/g, "&#39;");
     }
 
-    // Limpia texto que viene de personas (formulario, QR, CSV): quita caracteres de
-    // control y < >, colapsa espacios, corta el largo y neutraliza fórmulas de planilla
-    // (=, +, -, @ al inicio) para evitar "formula injection" en Google Sheets.
     function sanitizarTexto(str, max) {
       return String(str == null ? "" : str)
         .replace(/[\u0000-\u001F\u007F<>]/g, " ")
@@ -819,7 +732,6 @@
         .slice(0, max || 200);
     }
 
-    // Caja aproximada de CABA + GBA; descarta coordenadas inventadas o fuera de zona
     function esCoordValida(lat, lng) {
       return (
         typeof lat === "number" && typeof lng === "number" &&
@@ -828,9 +740,6 @@
       );
     }
 
-    // Convierte el timestamp del Sheet a milisegundos (UTC). Devuelve NaN si no se entiende.
-    // Acepta: epoch (s o ms), ISO con/sin zona, y dd/mm/aaaa hh:mm(:ss) [a. m./p. m.].
-    // Sin zona explícita se asume hora de Argentina (UTC-3, sin horario de verano).
     const OFFSET_ARG = "-03:00";
     function parsearTimestamp(raw) {
       const s = String(raw == null ? "" : raw).trim();
@@ -856,13 +765,13 @@
       if (m) {
         let dia = parseInt(m[1], 10);
         let mes = parseInt(m[2], 10);
-        if (mes > 12 && dia <= 12) { const t = dia; dia = mes; mes = t; } // mm/dd/aaaa
+        if (mes > 12 && dia <= 12) { const t = dia; dia = mes; mes = t; }
         let h = m[4] ? parseInt(m[4], 10) : 0;
         const ampm = (m[7] || "").toLowerCase();
         if (ampm === "p" && h < 12) h += 12;
         if (ampm === "a" && h === 12) h = 0;
         if (mes < 1 || mes > 12 || dia < 1 || h > 23) return NaN;
-        if (new Date(Date.UTC(+m[3], mes - 1, dia)).getUTCDate() !== dia) return NaN; // ej. 31/02
+        if (new Date(Date.UTC(+m[3], mes - 1, dia)).getUTCDate() !== dia) return NaN;
         return Date.parse(`${m[3]}-${pad(mes)}-${pad(dia)}T${pad(h)}:${m[5] || "00"}:${m[6] || "00"}${OFFSET_ARG}`);
       }
 
@@ -934,7 +843,6 @@
 
     function construirPopupHtml(lugar) {
       const personas = personasEnLugar(lugar.nombre);
-      // (el nombre va en data-checkin, escapado; ya no se inyecta dentro de un onclick)
 
       const personasHtml = personas.length
         ? `<div class="popup-people-list">
@@ -1127,7 +1035,6 @@
 
             if (!lugar || !nombre) return;
 
-            // Fecha ilegible, vacía o en el futuro => se descarta (antes quedaba "ahora" y nunca vencía)
             const ts = parsearTimestamp(tsRaw);
             if (Number.isNaN(ts) || ts - ahora > 10 * 60 * 1000) {
               descartados++;
@@ -1430,8 +1337,8 @@
     // ===================================================================
     //  MODO "CERCA DE MÍ"
     // ===================================================================
-    let ubicacionUsuario = null; // { lat, lng, precision, origen: "gps" | "mapa" } (solo en memoria)
-    let ubicacionEstado = "inicial"; // inicial | buscando | error | ok
+    let ubicacionUsuario = null;
+    let ubicacionEstado = "inicial";
     let ubicacionMensaje = "";
     const filtrosCerca = { abierto: false, wifi: false, enchufes: false, silencio: false, gente: false, precioMax: 0 };
     const PRECIOS_MAX = [0, 3000, 5000, 8000];
@@ -1459,7 +1366,6 @@
       return `${(m / 1000).toFixed(m < 10000 ? 1 : 0)} km`;
     }
 
-    // Camino a ~80 m/min (≈ 4,8 km/h)
     function minutosCaminando(m) {
       return Math.max(1, Math.round(m / 80));
     }
@@ -1493,8 +1399,6 @@
       return { dia: dias[g("weekday")], min: parseInt(g("hour"), 10) * 60 + parseInt(g("minute"), 10) };
     }
 
-    // Interpreta textos como "Lun a Vie 9 a 18; Sáb 10:00-14:00", "Lunes a viernes de 9 a 13 y 15 a 19",
-    // "24 hs", "Dom cerrado". Devuelve true (abierto), false (cerrado) o null (no se entiende / sin dato).
     const DIA_IDX = { dom: 0, lun: 1, mar: 2, mie: 3, jue: 4, vie: 5, sab: 6 };
     function estaAbiertoAhora(horario, ahora) {
       ahora = ahora || ahoraBuenosAires();
@@ -1538,7 +1442,6 @@
         parseado = true;
         if (!dias.includes(ahora.dia)) continue;
 
-        // Convierte a 24 h si trae am/pm ("9:00 am a 6:00 pm"); "18:00 pm" se tolera
         const a24 = (h, ap) => {
           h = parseInt(h, 10);
           if (ap === "p" && h < 12) return h + 12;
@@ -1563,7 +1466,6 @@
       return m ? parseFloat(m[0]) : NaN;
     }
 
-    // Espacios activos, filtrados y ordenados por cercanía (o por nombre si aún no hay ubicación)
     function lugaresCercanosOrdenados() {
       const ahora = ahoraBuenosAires();
       const q = normalizarTxt(cercaBusqueda).trim();
@@ -1706,7 +1608,6 @@
         : 0;
     }
 
-    // Centra el mapa en un punto dejando el lugar visible por encima del panel inferior
     function centrarConSheet(lat, lng) {
       const z = Math.max(map.getZoom(), 16);
       const desplazo = Math.max(alturaSheetMovil() / 2 - 40, 0);
@@ -1878,7 +1779,7 @@
             <li>Mirá qué hay cerca y si está abierto</li>
             <li>Tocá "Estoy aquí" para conocer a otros emprendedores</li>
           </ol>
-          <button type="button" class="btn-primary" onclick="obtenerUbicacion()">📍 Usar mi ubicación</button>
+          <button type="button" class="btn-primary" onclick="obtenerUbicacion()">Usar mi ubicación</button>
           <button type="button" class="btn-secondary" onclick="elegirUbicacionEnMapa()">Marcar dónde estoy en el mapa</button>
           ${aviso}
           <div style="margin-top:10px;">${buscador}</div>
@@ -2177,14 +2078,11 @@
       grip.addEventListener("pointercancel", soltar);
     })();
 
-    // Clics en elementos del panel con data-enfocar (reemplaza los onclick inline)
     document.addEventListener("click", (e) => {
       const el = e.target.closest("[data-enfocar]");
       if (el) enfocarLugar(el.dataset.enfocar);
     });
 
-    // Leaflet frena la propagación de clics dentro de los popups, así que el botón
-    // "Estoy aquí" del popup se enlaza cada vez que se abre uno.
     map.on("popupopen", (e) => {
       const cont = e.popup && e.popup.getElement ? e.popup.getElement() : null;
       if (!cont) return;
@@ -2211,10 +2109,8 @@
 
           const activo = estado.toLowerCase().includes("activ");
           const imgUrl = obtenerUrlImagen(row, nombre);
-
           const idUnico = `${nombre}__${lat}__${lng}`;
 
-          // Columnas opcionales del Sheet (si no existen, simplemente no se muestran)
           const horario = sanitizarTexto(row["Horario"] || row["Horarios"], 120);
           const precio = sanitizarTexto(row["Precio hora"] || row["Precio"] || row["Tarifa"], 40);
           const wifi = sanitizarTexto(row["Wifi"] || row["WiFi"], 20);
