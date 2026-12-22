@@ -15,9 +15,6 @@
   <!-- PapaParse para leer los CSV de Google Sheets -->
   <script src="https://unpkg.com/papaparse@5.4.1/papaparse.min.js"></script>
 
-  <!-- html5-qrcode para escanear QR con la cámara desde Perfil -->
-  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
-
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { font-family: Arial, sans-serif; color: #111827; }
@@ -28,7 +25,7 @@
       position: fixed;
       top: 12px;
       left: 54px;
-      z-index: 1000;
+      z-index: 1001;
       display: flex;
       flex-direction: column;
       gap: 8px;
@@ -537,6 +534,15 @@
     .ficha-btn-aqui { background: #16a34a; }
     .ficha-persona { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 7px 9px; margin-top: 6px; font-size: 12px; line-height: 1.4; }
 
+    .btn-wa {
+      margin-top: 8px; width: 100%; min-height: 44px; padding: 9px 12px; border: none; border-radius: 8px;
+      background: #128c4b; color: #ffffff; font-size: 13px; font-weight: 700; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; text-align: center; text-decoration: none;
+    }
+    .libre-box { margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: #fef9c3; border: 1px solid #fde047; font-size: 12px; line-height: 1.45; }
+    .fila-doble { display: flex; gap: 8px; }
+    .fila-doble > div { flex: 1; min-width: 0; }
+
     /* Panel inferior arrastrable en celular */
     @media (max-width: 600px) {
       .menu-drawer {
@@ -572,10 +578,10 @@
   <div class="top-stack">
     <div class="floating-menu" role="navigation" aria-label="Menú principal">
       <button type="button" class="menu-btn menu-btn-cerca" data-tab="cerca" onclick="toggleTab('cerca')">
-        <span>Cerca de mí</span>
+        <span>Dónde trabajar</span>
       </button>
       <button type="button" class="menu-btn" data-tab="matching" onclick="toggleTab('matching')">
-        <span>Quién está aquí</span>
+        <span>Gente ahora</span>
       </button>
       <button type="button" class="menu-btn" data-tab="perfil" onclick="toggleTab('perfil')">
         <span>Mi perfil</span>
@@ -619,6 +625,9 @@
     const COOLDOWN_CHECKIN_MS = 15000;
     let ultimoEnvioCheckinTs = 0;
 
+    // TU WhatsApp: código de país + 9 + área + número, solo dígitos. Ej: 5491123456789
+    const ADMIN_WHATSAPP = "5493884735221";
+
     const STORAGE_KEY_PERFIL = "walkindesk_perfil_v2";
     const IMAGENES_POR_NOMBRE = {};
 
@@ -644,7 +653,6 @@
     let miMarcadorPropio = null;
     let checkinsActivos = [];
     let initialFitDone = false;
-    let qrScannerInstance = null;
 
     function cargarPerfilLocal() {
       try {
@@ -821,44 +829,6 @@
       return Array.from(porPersona.values());
     }
 
-    function construirPopupHtml(lugar) {
-      const personas = personasEnLugar(lugar.nombre);
-
-      const personasHtml = personas.length
-        ? `<div class="popup-people-list">
-            <strong>Están aquí ahora (${personas.length}):</strong><br/>
-            ${personas
-              .map(
-                (p) => `• <b>${escaparHtml(p.nombre)}</b>${p.busco ? ` — <i>Busca: ${escaparHtml(p.busco)}</i>` : ""}`
-              )
-              .join("<br/>")}
-          </div>`
-        : `<div style="margin-top:6px;color:#6b7280;font-size:12px;">Nadie marcó "Estoy aquí" todavía.</div>`;
-
-      return `
-        <div class="cowork-popup">
-          ${
-            lugar.imgUrl
-              ? `<img src="${escaparHtml(lugar.imgUrl)}" alt="${escaparHtml(lugar.nombre)}" loading="lazy" onerror="this.style.display='none'" />`
-              : ""
-          }
-          <strong>${escaparHtml(lugar.nombre)}</strong><br/>
-          ${lugar.direccion ? `<span>${escaparHtml(lugar.direccion)}</span><br/>` : ""}
-          ${lugar.comuna ? `<small>Comuna ${escaparHtml(lugar.comuna)}</small><br/>` : ""}
-          <small>Estado: <b>${escaparHtml(lugar.estado || "Sin dato")}</b></small>
-          ${lugar.horario ? `<br/><small>Horario: ${escaparHtml(lugar.horario)}</small>` : ""}
-          ${lugar.precio ? `<br/><small>Precio: ${escaparHtml(formatearPrecio(lugar.precio))}</small>` : ""}
-          <br/><a href="${urlComoLlegar(lugar)}" target="_blank" rel="noopener noreferrer" style="font-size:12px;">Cómo llegar</a>
-          ${personasHtml}
-          ${
-            lugar.activo
-              ? `<button type="button" class="popup-checkin-btn" data-checkin="${escaparHtml(lugar.nombre)}">Estoy aquí</button>`
-              : ""
-          }
-        </div>
-      `;
-    }
-
     function crearMarcador(lugar) {
       const markerColor = lugar.activo ? "#16a34a" : "#dc2626";
       const personas = personasEnLugar(lugar.nombre);
@@ -939,7 +909,7 @@
       const bounds = [];
       lugaresCargados.forEach((lugar) => {
         const marker = crearMarcador(lugar);
-        marker.bindPopup(construirPopupHtml(lugar));
+        marker.on("click", () => mostrarLugar(lugar.id));
         marcadoresPorNombre[lugar.id] = { marker, lat: lugar.lat, lng: lugar.lng, nombre: lugar.nombre };
         if (!marcadoresPorNombre[lugar.nombre]) {
           marcadoresPorNombre[lugar.nombre] = { marker, lat: lugar.lat, lng: lugar.lng, nombre: lugar.nombre };
@@ -1047,7 +1017,7 @@
           renderizarMarcadoresEnMapa();
           if (activeTab === "matching") {
             renderDrawer("matching");
-          } else if (activeTab === "cerca") {
+          } else if (activeTab === "cerca" && !formularioAbierto) {
             const st = drawerEl.scrollTop;
             if (fichaId) renderFicha(); else renderListaCerca();
             drawerEl.scrollTop = st;
@@ -1067,7 +1037,7 @@
 
       if (!lugarDestino) {
         const fb = document.getElementById("matching-feedback");
-        if (fb) fb.innerHTML = `<div class="alert-box">Elegí primero un café o coworking activo en "Cerca de mí" o tocá un pin en el mapa.</div>`;
+        if (fb) fb.innerHTML = `<div class="alert-box">Elegí primero un café o coworking activo en "Dónde trabajar" o tocá un pin en el mapa.</div>`;
         return;
       }
 
@@ -1096,6 +1066,8 @@
       const latEnvio = localObj ? localObj.lat : perfilUsuario.lat;
       const lngEnvio = localObj ? localObj.lng : perfilUsuario.lng;
 
+      ultimoCheckin = { lugar: lugarDestino, ts: ahoraEnvio };
+      formularioAbierto = false;
       perfilUsuario.lugarActual = lugarDestino;
       if (localObj) {
         perfilUsuario.tipoUbicacion = "espacio";
@@ -1160,10 +1132,6 @@
           body: JSON.stringify(payload),
         });
 
-        if (fb) {
-          fb.innerHTML = `<div class="success-toast">¡Listo! Ya figurás como <strong>${escaparHtml(nombreUsuario)}</strong> en <strong>${escaparHtml(lugarDestino)}</strong>.</div>`;
-        }
-
         setTimeout(() => {
           cargarCheckinsDesdeCsv();
         }, 2500);
@@ -1174,24 +1142,10 @@
       }
     }
 
-    function detenerScannerQr() {
-      if (qrScannerInstance) {
-        qrScannerInstance
-          .stop()
-          .then(() => {
-            qrScannerInstance.clear();
-            qrScannerInstance = null;
-          })
-          .catch(() => {
-            qrScannerInstance = null;
-          });
-      }
-    }
-
     function cerrarDrawer() {
-      detenerScannerQr();
       activeTab = null;
       fichaId = null;
+      formularioAbierto = false;
       sheetEl.classList.remove("open");
       drawerEl.innerHTML = "";
       document.querySelectorAll(".menu-btn").forEach((btn) => btn.classList.remove("active"));
@@ -1320,7 +1274,7 @@
     let ubicacionUsuario = null;
     let ubicacionEstado = "inicial";
     let ubicacionMensaje = "";
-    const filtrosCerca = { abierto: false, wifi: false, enchufes: false, silencio: false, gente: false, precioMax: 0 };
+    const filtrosCerca = { abierto: false, wifi: false, enchufes: false, silencio: false, gente: false, libre: false, precioMax: 0 };
     const PRECIOS_MAX = [0, 3000, 5000, 8000];
     let cercaBusqueda = "";
     let fichaId = null;
@@ -1463,6 +1417,7 @@
       if (f.wifi) lista = lista.filter((x) => esSi(x.l.wifi));
       if (f.enchufes) lista = lista.filter((x) => esSi(x.l.enchufes));
       if (f.silencio) lista = lista.filter((x) => /silenc|tranquil/.test(normalizarTxt(x.l.ruido)));
+      if (f.libre) lista = lista.filter((x) => x.l.horariosMuertos);
       if (f.gente) lista = lista.filter((x) => x.gente > 0);
       if (f.precioMax) lista = lista.filter((x) => precioNumerico(x.l.precio) <= f.precioMax);
       lista.sort(
@@ -1633,6 +1588,7 @@
 
     function chipsDeLugar(l) {
       return [
+        l.horariosMuertos ? `<span class="chip" style="background:#fef9c3;">${escaparHtml(l.beneficio || "Horario promo")}</span>` : "",
         l.tipo ? `<span class="chip">${escaparHtml(l.tipo)}</span>` : "",
         l.precio ? `<span class="chip">${escaparHtml(formatearPrecio(l.precio))}</span>` : "",
         esSi(l.wifi) ? `<span class="chip">Wifi</span>` : "",
@@ -1655,7 +1611,6 @@
       if (!cont) return;
       const conUbicacion = ubicacionEstado === "ok";
       const hayBusqueda = cercaBusqueda.trim() !== "";
-      if (!conUbicacion && !hayBusqueda) { cont.innerHTML = ""; return; }
       if (!lugaresCargados.length) { cont.innerHTML = `<p class="cerca-intro">Cargando espacios…</p>`; return; }
 
       const lista = lugaresCercanosOrdenados();
@@ -1712,6 +1667,7 @@
             <div class="ficha-persona"><strong>${escaparHtml(p.nombre)}</strong>
               ${p.busco ? `<div>Busca: ${escaparHtml(p.busco)}</div>` : ""}
               ${p.ofrecco ? `<div>Ofrece: ${escaparHtml(p.ofrecco)}</div>` : ""}
+              ${botonConectar(p)}
             </div>`).join("")
         : `<div class="ficha-fila">Todavía nadie marcó "Estoy aquí" en este lugar. ¡Podés ser la primera persona!</div>`;
 
@@ -1727,20 +1683,24 @@
         ${chips ? `<div class="cerca-chips">${chips}</div>` : ""}
         ${l.horario ? `<div class="ficha-fila"><small>Horario</small>${escaparHtml(l.horario)}</div>` : ""}
         ${l.precio ? `<div class="ficha-fila"><small>Precio</small>${escaparHtml(formatearPrecio(l.precio))}</div>` : ""}
+        ${l.horariosMuertos ? `<div class="libre-box"><strong>Horarios promo:</strong> ${escaparHtml(l.horariosMuertos)}${l.beneficio ? `<br/>${escaparHtml(l.beneficio)}` : ""}</div>` : ""}
+        <button type="button" class="btn-wa" onclick="abrirReserva()">Pedir reserva por WhatsApp</button>
         <div class="ficha-acciones">
           <a class="ficha-btn-go" href="${urlComoLlegar(l)}" target="_blank" rel="noopener noreferrer">Cómo llegar</a>
-          <button type="button" class="ficha-btn-aqui" data-checkin="${escaparHtml(l.nombre)}" onclick="apretarEstoyAqui(this.dataset.checkin)">Estoy aquí</button>
+          <button type="button" class="ficha-btn-aqui" data-checkin="${escaparHtml(l.nombre)}" onclick="apretarEstoyAqui(this.dataset.checkin)">Ya estoy acá</button>
         </div>
         <div id="matching-feedback"></div>
+        ${avisoCheckinHtml(l.nombre)}
         <div class="ficha-fila"><small>Quién está aquí (${personas.length})</small></div>
         ${gente}`;
     }
 
     function renderCerca() {
+      if (formularioAbierto) return;
       if (fichaId) { renderFicha(); return; }
       const cabecera = `
         <div class="drawer-header">
-          <span>Cerca de mí</span>
+          <span>Dónde trabajar</span>
           <button type="button" class="drawer-close" onclick="cerrarDrawer()" aria-label="Cerrar">&times;</button>
         </div>`;
       const buscador = `<input id="cerca-buscar" type="search" class="drawer-input" autocomplete="off"
@@ -1753,18 +1713,14 @@
             : ubicacionMensaje ? `<div class="alert-box">${escaparHtml(ubicacionMensaje)}</div>` : "";
         drawerEl.innerHTML = `
           ${cabecera}
-          <p class="cerca-intro">¿Necesitás sentarte a trabajar una hora? Encontrá el café o coworking más cercano.</p>
-          <ol class="cerca-pasos">
-            <li>Decinos dónde estás</li>
-            <li>Mirá qué hay cerca y si está abierto</li>
-            <li>Tocá "Estoy aquí" para conocer a otros emprendedores</li>
-          </ol>
+          <p class="cerca-intro">Elegí un café o coworking, pedí tu lugar y mirá quién está para armar equipo.</p>
           <button type="button" class="btn-primary" onclick="obtenerUbicacion()">Usar mi ubicación</button>
           <button type="button" class="btn-secondary" onclick="elegirUbicacionEnMapa()">Marcar dónde estoy en el mapa</button>
           ${aviso}
           <div style="margin-top:10px;">${buscador}</div>
           <div id="cerca-lista"></div>
-          <p class="cerca-nota">Tu ubicación se usa solo en tu dispositivo para ordenar la lista. No se guarda ni se comparte con nadie.</p>`;
+          <p class="cerca-nota">Tu ubicación se usa en tu dispositivo para ordenar la lista.</p>
+          <button type="button" class="btn-secondary" onclick="abrirAltaLocal()">¿Tenés un café o coworking? Sumá tus horarios libres</button>`;
         renderListaCerca();
         return;
       }
@@ -1781,6 +1737,7 @@
         hay((l) => esSi(l.wifi)) && ["wifi", "Wifi"],
         hay((l) => esSi(l.enchufes)) && ["enchufes", "Enchufes"],
         hay((l) => /silenc|tranquil/.test(normalizarTxt(l.ruido))) && ["silencio", "Silencioso"],
+        hay((l) => l.horariosMuertos) && ["libre", "Con horario promo"],
         ["gente", "Con gente"],
         hay((l) => !Number.isNaN(precioNumerico(l.precio))) && ["precio", filtrosCerca.precioMax ? "Hasta $" + filtrosCerca.precioMax.toLocaleString("es-AR") : "Precio"],
       ].filter(Boolean);
@@ -1799,6 +1756,181 @@
         <div class="filtros-chips" role="group" aria-label="Filtros">${chips}</div>
         <div id="cerca-lista"></div>`;
       renderListaCerca();
+    }
+
+    // ===================================================================
+    //  RESERVAS, BLOQUEOS, CONEXIONES Y ALTA DE LOCALES (por WhatsApp)
+    // ===================================================================
+    let formularioAbierto = false;
+    let ultimoCheckin = null;
+
+    function urlWhatsApp(texto) {
+      return `https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(texto)}`;
+    }
+
+    function enviarWhatsApp(texto) {
+      const fb = document.getElementById("form-feedback");
+      if (!ADMIN_WHATSAPP) {
+        const aviso = `<div class="alert-box">Falta configurar el WhatsApp de la plataforma. Mensaje:<br/>${escaparHtml(texto).replace(/\n/g, "<br/>")}</div>`;
+        if (fb) fb.innerHTML = aviso; else alert(texto);
+        return;
+      }
+      window.open(urlWhatsApp(texto), "_blank", "noopener");
+      if (fb) fb.innerHTML = `<div class="success-toast">Se abrió WhatsApp: tocá "Enviar" para completar el pedido.</div>`;
+    }
+
+    function mostrarLugar(id) {
+      activeTab = "cerca";
+      formularioAbierto = false;
+      document.querySelectorAll(".menu-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === "cerca"));
+      sheetEl.classList.add("open");
+      abrirFicha(id);
+    }
+
+    function botonConectar(p) {
+      const yo = perfilUsuario.nombreApellido.trim().toLowerCase();
+      if (p.nombre.trim().toLowerCase() === yo) return "";
+      return `<button type="button" class="btn-blue" data-nombre="${escaparHtml(p.nombre)}" data-lugar="${escaparHtml(p.lugar)}" onclick="pedirConexion(this.dataset.nombre, this.dataset.lugar)">Quiero conectar</button>`;
+    }
+
+    function pedirConexion(nombre, lugar) {
+      const yo = perfilUsuario.nombreApellido;
+      if (!yo) { toggleTab("perfil"); return; }
+      enviarWhatsApp(`Hola! Soy ${yo}. Quiero conectar con ${nombre}, que figura en ${lugar}.\nBusco: ${perfilUsuario.buscando || "-"}\nOfrezco: ${perfilUsuario.ofreciendo || "-"}`);
+    }
+
+    function avisoCheckinHtml(lugar) {
+      const c = ultimoCheckin;
+      if (!c || Date.now() - c.ts > VIGENCIA_HORAS_CHECKIN * 3600000) return "";
+      if (lugar && c.lugar !== lugar) return "";
+      const texto = `Hola! Soy ${perfilUsuario.nombreApellido}. Estoy en ${c.lugar} y quiero que me presenten a otros emprendedores.`;
+      return `<div class="success-toast">Marcaste que estás en ${escaparHtml(c.lugar)}.</div>
+        ${ADMIN_WHATSAPP ? `<a class="btn-wa" href="${urlWhatsApp(texto)}" target="_blank" rel="noopener noreferrer">Avisanos por WhatsApp para presentarte</a>` : ""}`;
+    }
+
+    function fechaHoyBA() {
+      return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Buenos_Aires" }).format(new Date());
+    }
+
+    // Formato de la columna "Bloqueos": 24/12; 31/12 14:00-18:00  (día/mes, con horas opcionales)
+    function estaBloqueado(bloqueos, fecha, min) {
+      const [, mes, dia] = fecha.split("-").map(Number);
+      return String(bloqueos || "").split(";").some((b) => {
+        const m = b.trim().match(/^(\d{1,2})\/(\d{1,2})(?:\s+(\d{1,2})(?::(\d{2}))?\s*-\s*(\d{1,2})(?::(\d{2}))?)?/);
+        if (!m || +m[1] !== dia || +m[2] !== mes) return false;
+        if (!m[3]) return true;
+        return min >= +m[3] * 60 + +(m[4] || 0) && min < +m[5] * 60 + +(m[6] || 0);
+      });
+    }
+
+    // Horas de inicio posibles: toda la estadía dentro del horario y sin bloqueos
+    function turnosDisponibles(l, fecha, horas) {
+      const base = l.horariosMuertos || l.horario;
+      const dia = new Date(fecha + "T12:00:00Z").getUTCDay();
+      const ahora = ahoraBuenosAires();
+      const turnos = [];
+      for (let ini = 0; ini < 1440; ini += 30) {
+        if (fecha === fechaHoyBA() && ini <= ahora.min) continue;
+        let ok = ini + horas * 60 <= 1440;
+        for (let t = ini; ok && t < ini + horas * 60; t += 30) {
+          const dentro = estaAbiertoAhora(base, { dia, min: t });
+          // sin horario cargado se ofrece de 8 a 20, a confirmar
+          ok = (dentro === null ? t >= 480 && t < 1200 : dentro) && !estaBloqueado(l.bloqueos, fecha, t);
+        }
+        if (ok) turnos.push(`${String(Math.floor(ini / 60)).padStart(2, "0")}:${String(ini % 60).padStart(2, "0")}`);
+      }
+      return turnos;
+    }
+
+    function cabeceraForm(titulo) {
+      return `<div class="drawer-header">
+          <button type="button" class="ficha-volver" onclick="cerrarFormulario()">← Volver</button>
+          <span>${titulo}</span>
+          <button type="button" class="drawer-close" onclick="cerrarDrawer()" aria-label="Cerrar">&times;</button>
+        </div>`;
+    }
+
+    function cerrarFormulario() {
+      formularioAbierto = false;
+      renderDrawer(activeTab);
+    }
+
+    function abrirReserva() {
+      const l = lugaresCargados.find((x) => x.id === fichaId);
+      if (!l) return;
+      formularioAbierto = true;
+      drawerEl.innerHTML = `
+        ${cabeceraForm("Pedir reserva")}
+        <strong>${escaparHtml(l.nombre)}</strong>
+        ${l.horariosMuertos ? `<div class="libre-box">Se reserva en: ${escaparHtml(l.horariosMuertos)}${l.beneficio ? `<br/>${escaparHtml(l.beneficio)}` : ""}</div>` : ""}
+        <label class="field-label" for="res-nombre">Tu nombre</label>
+        <input id="res-nombre" class="drawer-input" maxlength="60" value="${escaparHtml(perfilUsuario.nombreApellido)}" />
+        <label class="field-label" for="res-fecha">Día</label>
+        <input id="res-fecha" type="date" class="drawer-input" min="${fechaHoyBA()}" value="${fechaHoyBA()}" onchange="actualizarTurnos()" />
+        <div class="fila-doble">
+          <div><label class="field-label" for="res-horas">Duración</label>
+            <select id="res-horas" class="drawer-select" onchange="actualizarTurnos()">
+              <option value="1">1 hora</option><option value="2">2 horas</option><option value="3">3 horas</option><option value="4">4 horas</option>
+            </select></div>
+          <div><label class="field-label" for="res-hora">Llegada</label><select id="res-hora" class="drawer-select"></select></div>
+        </div>
+        <label class="field-label" for="res-personas">Personas</label>
+        <input id="res-personas" type="number" class="drawer-input" min="1" max="20" value="1" />
+        <button type="button" class="btn-wa" id="res-enviar" onclick="enviarReserva()">Enviar pedido por WhatsApp</button>
+        <p class="cerca-nota">Es una solicitud: la reserva vale cuando te la confirmemos por WhatsApp.</p>
+        <div id="form-feedback"></div>`;
+      drawerEl.scrollTop = 0;
+      actualizarTurnos();
+    }
+
+    function actualizarTurnos() {
+      const l = lugaresCargados.find((x) => x.id === fichaId);
+      const fecha = document.getElementById("res-fecha").value;
+      const horas = +document.getElementById("res-horas").value;
+      const turnos = l && fecha >= fechaHoyBA() ? turnosDisponibles(l, fecha, horas) : [];
+      document.getElementById("res-hora").innerHTML = turnos.length
+        ? turnos.map((t) => `<option>${t}</option>`).join("")
+        : `<option value="">Sin turnos</option>`;
+      document.getElementById("res-enviar").disabled = !turnos.length;
+      document.getElementById("res-enviar").style.opacity = turnos.length ? 1 : 0.5;
+      document.getElementById("form-feedback").innerHTML = turnos.length ? "" : `<div class="alert-box">No hay turnos ese día. Probá otra fecha o menos horas.</div>`;
+    }
+
+    function enviarReserva() {
+      const l = lugaresCargados.find((x) => x.id === fichaId);
+      const v = (id) => document.getElementById(id).value;
+      const nombre = sanitizarTexto(v("res-nombre"), 60);
+      if (!nombre || !v("res-hora")) {
+        document.getElementById("form-feedback").innerHTML = `<div class="alert-box">Completá tu nombre y elegí un turno.</div>`;
+        return;
+      }
+      const fecha = v("res-fecha").split("-").reverse().join("/");
+      enviarWhatsApp(`Pedido de reserva\nLugar: ${l.nombre}${l.direccion ? ` (${l.direccion})` : ""}\nNombre: ${nombre}\nDía: ${fecha} a las ${v("res-hora")}\nDuración: ${v("res-horas")} h\nPersonas: ${v("res-personas")}`);
+    }
+
+    function abrirAltaLocal() {
+      formularioAbierto = true;
+      const campo = (id, t, ej) => `<label class="field-label" for="${id}">${t}</label><input id="${id}" class="drawer-input" maxlength="120" placeholder="${ej}" />`;
+      drawerEl.innerHTML = `
+        ${cabeceraForm("Sumar mi local")}
+        <p class="cerca-intro">Llená tus horas tranquilas con emprendedores. Vos decidís cuándo y con qué beneficio.</p>
+        ${campo("loc-nombre", "Nombre del local", "Ej. Café Central")}
+        ${campo("loc-dir", "Dirección", "Calle y número")}
+        ${campo("loc-muertos", "Horarios libres", "Ej. lun-vie 15:00-18:00; sab 9:00-12:00")}
+        ${campo("loc-beneficio", "Beneficio (opcional)", "Ej. 2x1 en café")}
+        ${campo("loc-bloqueos", "Fechas que no podés (opcional)", "Ej. 24/12; 31/12 14-18")}
+        <button type="button" class="btn-wa" onclick="enviarAltaLocal()">Enviar por WhatsApp</button>
+        <div id="form-feedback"></div>`;
+      drawerEl.scrollTop = 0;
+    }
+
+    function enviarAltaLocal() {
+      const v = (id) => sanitizarTexto(document.getElementById(id).value, 120);
+      if (!v("loc-nombre") || !v("loc-muertos")) {
+        document.getElementById("form-feedback").innerHTML = `<div class="alert-box">Completá el nombre y los horarios libres.</div>`;
+        return;
+      }
+      enviarWhatsApp(`Quiero sumar mi local\nNombre: ${v("loc-nombre")}\nDirección: ${v("loc-dir")}\nHorarios libres: ${v("loc-muertos")}\nBeneficio: ${v("loc-beneficio") || "-"}\nBloqueos: ${v("loc-bloqueos") || "-"}`);
     }
 
     function renderDrawer(tab) {
@@ -1842,9 +1974,11 @@
             placeholder="Ej. Diseño UX, programación, contactos..."
           >${escaparHtml(perfilUsuario.ofreciendo)}</textarea>
 
+          <p class="cerca-nota">Al marcar "Estoy aquí", tu nombre, lo que buscás y lo que ofrecés quedan públicos. No escribas teléfonos ni datos privados.</p>
           <button type="button" class="btn-primary" onclick="guardarDesdeFormularioPerfil()">Guardar perfil</button>
-          <button type="button" class="btn-dark" onclick="guardarDesdeFormularioPerfil(); toggleTab('matching')">Ir a "Quién está aquí"</button>
+          <button type="button" class="btn-dark" onclick="guardarDesdeFormularioPerfil(); toggleTab('matching')">Ir a "Gente ahora"</button>
           <div id="perfil-feedback"></div>
+          <button type="button" class="btn-secondary" onclick="abrirAltaLocal()">Tengo un café o coworking</button>
         `;
       } else if (tab === "matching") {
         const esUbicacionEnCalle =
@@ -1894,6 +2028,7 @@
                         <strong>${escaparHtml(p.nombre)}</strong>
                         ${p.busco ? `<br/><small><b>Busca:</b> ${escaparHtml(p.busco)}</small>` : ""}
                         ${p.ofrecco ? `<br/><small><b>Ofrece:</b> ${escaparHtml(p.ofrecco)}</small>` : ""}
+                        ${botonConectar(p)}
                       </div>
                     `
                       )
@@ -1914,7 +2049,7 @@
                   <strong>${escaparHtml(p.nombre)}</strong><br/>
                   <small style="color:#4b5563;">en <b>${escaparHtml(p.lugar)}</b>${p.busco ? ` · Busca: ${escaparHtml(p.busco)}` : ""}</small>
                 </div>
-                <span class="status-pill people">Aquí</span>
+                <span class="status-pill people">Ver lugar</span>
               </div>
             `
               )
@@ -1924,7 +2059,7 @@
 
         drawerEl.innerHTML = `
           <div class="drawer-header">
-            <span>Quién está aquí</span>
+            <span>Gente ahora</span>
             <button type="button" class="drawer-close" onclick="cerrarDrawer()" aria-label="Cerrar">&times;</button>
           </div>
 
@@ -1959,54 +2094,20 @@
           </button>
 
           <div id="matching-feedback"></div>
+          ${avisoCheckinHtml()}
           ${presentesHtml}
           ${todosPresentesHtml}
         `;
       }
     }
 
-    function filtrarLugares(query) {
-      const q = String(query || "").trim().toLowerCase();
-      const cont = document.getElementById("buscar-resultados");
-      if (!cont) return;
-
-      const filtrados = lugaresCargados.filter(
-        (l) =>
-          !q ||
-          l.nombre.toLowerCase().includes(q) ||
-          l.direccion.toLowerCase().includes(q) ||
-          l.comuna.toLowerCase().includes(q) ||
-          l.estado.toLowerCase().includes(q)
-      );
-
-      if (!filtrados.length) {
-        cont.innerHTML = `<p style="color:#6b7280;padding:6px 0;">Sin resultados para "${escaparHtml(query)}".</p>`;
-        return;
-      }
-
-      cont.innerHTML = filtrados
-        .slice(0, 12)
-        .map(
-          (l) => `
-        <div class="drawer-result-item" data-enfocar="${escaparHtml(l.id || l.nombre)}">
-          <div>
-            <strong>${escaparHtml(l.nombre)}</strong><br/>
-            <small style="color:#6b7280;">${escaparHtml(l.direccion || (l.comuna ? "Comuna " + l.comuna : "CABA"))}</small>
-          </div>
-          <span class="status-pill ${l.activo ? "ok" : "off"}">${l.activo ? "Activo" : "Inactivo"}</span>
-        </div>
-      `
-        )
-        .join("");
-    }
-
     function toggleTab(tab) {
-      detenerScannerQr();
       if (activeTab === tab) {
         cerrarDrawer();
         return;
       }
       activeTab = tab;
+      formularioAbierto = false;
       document.querySelectorAll(".menu-btn").forEach((btn) => {
         btn.classList.toggle("active", btn.dataset.tab === tab);
       });
@@ -2060,14 +2161,9 @@
 
     document.addEventListener("click", (e) => {
       const el = e.target.closest("[data-enfocar]");
-      if (el) enfocarLugar(el.dataset.enfocar);
-    });
-
-    map.on("popupopen", (e) => {
-      const cont = e.popup && e.popup.getElement ? e.popup.getElement() : null;
-      if (!cont) return;
-      const btn = cont.querySelector("[data-checkin]");
-      if (btn) btn.addEventListener("click", () => apretarEstoyAqui(btn.dataset.checkin));
+      if (!el) return;
+      const l = lugaresCargados.find((x) => x.nombre.trim().toLowerCase() === el.dataset.enfocar.trim().toLowerCase());
+      if (l) mostrarLugar(l.id); else enfocarLugar(el.dataset.enfocar);
     });
 
     Papa.parse(urlCsvSinCache(GOOGLE_SHEET_CSV_URL), {
@@ -2098,7 +2194,11 @@
           const tipo = sanitizarTexto(row["Tipo"], 30);
           const ruido = sanitizarTexto(row["Ruido"], 30);
 
-          lugaresCargados.push({ id: idUnico, nombre, estado, comuna, direccion, lat, lng, activo, imgUrl, horario, precio, wifi, enchufes, tipo, ruido });
+          const horariosMuertos = sanitizarTexto(row["Horarios muertos"], 120);
+          const beneficio = sanitizarTexto(row["Beneficios"] || row["Beneficio"], 80);
+          const bloqueos = sanitizarTexto(row["Bloqueos"], 300);
+
+          lugaresCargados.push({ horariosMuertos, beneficio, bloqueos, id: idUnico, nombre, estado, comuna, direccion, lat, lng, activo, imgUrl, horario, precio, wifi, enchufes, tipo, ruido });
         });
 
         console.log(`Filas leídas: ${results.data.length} | Marcadores en mapa: ${lugaresCargados.length}`);
